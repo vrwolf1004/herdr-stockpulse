@@ -5,6 +5,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+import grid_path  # noqa: F401  (herdr-dock-grid on sys.path, before herdr_api)
 import herdr_api
 from herdr_api import HerdrError, request, try_request
 

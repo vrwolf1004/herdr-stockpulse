@@ -13,22 +13,14 @@ import time
 from contextlib import contextmanager
 from typing import Any, Optional
 
+import grid_path  # noqa: F401  (herdr-dock-grid on sys.path, before herdr_api)
 import herdr_api
 from quotes import QuoteError, fetch_quote
 from i18n import t
 from render import format_quote
 
 
-def load_dock_layout():
-    """설치된 herdr-dock-grid 가 있으면 그 원본을, 없으면 이 plugin 의 복사본(src/dock_layout.py)을 쓴다."""
-    grid = herdr_api.installed_plugin_path("herdr-dock-grid")
-    if grid:
-        sys.path.insert(0, os.path.join(grid, "src"))
-    import dock_layout
-    return dock_layout
-
-
-layout = load_dock_layout()
+import dock_layout as layout
 STOCKPULSE_KEY = "herdr-stockpulse"
 
 PLUGIN_ID = "herdr-stockpulse"

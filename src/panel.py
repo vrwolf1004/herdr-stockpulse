@@ -9,6 +9,7 @@ import re
 import time
 import unicodedata
 
+import grid_path  # noqa: F401  (herdr-dock-grid on sys.path, before herdr_api)
 import herdr_api
 from quotes import QuoteError, fetch_quote
 from i18n import t
