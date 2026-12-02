@@ -17,7 +17,10 @@ herdr plugin install vrwolf1004/herdr-stockpulse
 
 ```sh
 herdr plugin link C:\work\app\herdr-stockpulse
+herdr plugin link C:\work\app\herdr-dock-grid
 ```
+
+도크 배치 코드는 링크된 `herdr-dock-grid`에서 가져오므로 함께 링크해야 합니다.
 
 ## 종목 설정
 

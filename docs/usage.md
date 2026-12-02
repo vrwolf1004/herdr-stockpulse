@@ -15,7 +15,10 @@ For local development:
 
 ```sh
 herdr plugin link C:\work\app\herdr-stockpulse
+herdr plugin link C:\work\app\herdr-dock-grid
 ```
+
+The dock code comes from the linked `herdr-dock-grid`, so link it as well.
 
 ## Configure stock symbols
 

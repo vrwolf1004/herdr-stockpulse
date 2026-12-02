@@ -1,7 +1,7 @@
 # 개선 문서
 
 - 작성 기준: 2026-10-22, 커밋 `207f920` (`git log -1 --format=%h`)
-- 공용 도크 모듈: `src/dock_layout.py` 는 복사본. `load_dock_layout()`(`src/stockpulse.py:22`)이 설치된 herdr-dock-grid 원본을 먼저 찾고, 없으면 이 복사본을 쓴다. 복사본은 herdr-dock-grid 0.7.1 원본과 내용이 같다(diff 확인).
+- 공용 도크 모듈: 복사본을 없앴다. `grid_path.py` 의 `_grid_src()`가 링크된 herdr-dock-grid 의 `src/` 를 찾아 `dock_layout`, `herdr_api` 를 가져온다.
 - 할 일 목록: [todo.md](todo.md). 이미 적힌 항목은 옮기지 않고 거기서 관리한다.
 - 표기: "확인됨" = 현재 코드에서 직접 본 내용. "확인 필요" = 코드로 추정만 했고 실행해 보지 않음.
 
@@ -9,7 +9,7 @@
 
 - **[중간] `herdr_cli()` 에 시간 제한이 없음** (확인 필요)
   - 근거: `src/stockpulse.py:97-98`(`herdr_cli()`). 호출 위치: `:114`(`pane layout`), `:132`(`pane split`), `:138-139`(`agent list`, `pane list`), `:150-151`(`pane rename`, `pane run`).
-  - herdr 가 응답하지 않으면 도크 칸을 만드는 단계가 멈춘다. 같은 문제가 `src/herdr_api.py:42`, `:140` 에도 있다(공용 모듈 항목). 고칠 때는 herdr-dock-grid 원본을 먼저 바꾸고 복사본을 맞춘다.
+  - herdr 가 응답하지 않으면 도크 칸을 만드는 단계가 멈춘다. 같은 문제가 `src/herdr_api.py:42`, `:140` 에도 있다(공용 모듈 항목). 고칠 때는 herdr-dock-grid 원본만 바꾼다.
 
 - **[낮음] 공용 소개 칸 파일 동기화를 도구로 확인할 수 있음** (확인됨, 개선 여지)
   - 근거: `tools/sync_dock_intro.py:16`(`PLUGINS` 목록), `tests/test_intro_sync.py:27-33`

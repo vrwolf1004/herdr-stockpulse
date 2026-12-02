@@ -50,6 +50,8 @@ Agents 사이드바:
 herdr plugin install vrwolf1004/herdr-stockpulse
 ```
 
+플러그인은 로컬 `herdr-dock-grid` 링크도 필요합니다: `herdr plugin link <herdr-dock-grid 경로>`.
+
 ## 액션
 
 | 액션 | 기능 |

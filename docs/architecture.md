@@ -10,7 +10,7 @@ prices, renders a boxed, colored view, and refreshes every 60 seconds.
 ```text
 herdr open action
   -> src/stockpulse.py
-       -> ensure_dock_pane("herdr-stockpulse") from herdr-dock-grid (or the local copy)
+       -> ensure_dock_pane("herdr-stockpulse") from the linked herdr-dock-grid (required)
        -> do nothing when the stockpulse agent already exists
        -> place dashboard in a cell of the dock's 2×2 pane grid, then pane.run
        -> add the introduction pane when three blocks occupy the grid
@@ -21,13 +21,13 @@ herdr open action
                       -> iTick API only after a Yahoo failure
                  -> src/render.py
                       -> detail blocks and compact sidebar summary
-                 -> src/herdr_api.py
+                 -> herdr-dock-grid src/herdr_api.py (linked, no local copy)
                       -> report stockpulse agent and $sp_quotes token
 ```
 
 ## herdr docking and reporting
 
-> `herdr-dock-grid` 연결은 선택입니다. 설치되어 있지 않으면 `src/dock_layout.py` 복사본으로 동작합니다.
+> `herdr-dock-grid` 연결은 필수입니다. `herdr plugin link <herdr-dock-grid 경로>`로 링크해야 하며, 링크되어 있지 않으면 안내와 함께 종료합니다. `dock_layout.py`, `herdr_api.py` 복사본은 없습니다.
 
 The action always places the dashboard in the shared `herdr-dock` workspace's
 2×2 pane grid through `ensure_dock_pane("herdr-stockpulse")`, reusing its own
@@ -85,5 +85,5 @@ One failing symbol does not stop the remaining configured symbols from refreshin
 | `src/panel.py` | Refreshing docked dashboard, agent registration, and token reporting |
 | `src/quotes.py` | Provider requests, JSON parsing, normalization, and fallback |
 | `src/render.py` | Detail presentation and compact sidebar summary |
-| `src/herdr_api.py` | Cross-platform herdr socket client for pane metadata |
+| `herdr-dock-grid/src/herdr_api.py` | Cross-platform herdr socket client for pane metadata (from the linked herdr-dock-grid) |
 | `herdr-plugin.toml` | herdr plugin metadata and platform-specific actions |
