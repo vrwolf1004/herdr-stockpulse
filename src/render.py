@@ -26,14 +26,21 @@ def trend_label(quote: Quote) -> str:
 
 def format_quote(quote: Quote) -> str:
     currency = f" {quote.currency}" if quote.currency else ""
-    title = f"{quote.symbol} ({quote.name})" if quote.name else quote.symbol
+    title = f"{quote.name} ({quote.symbol})" if quote.name else quote.symbol
     price = f"{quote.price:,.2f}{currency}"
     if quote.change is None or quote.change_percent is None:
         change = t("quote.change_unavailable")
     else:
         change = f"{trend_label(quote)} {quote.change:+,.2f} ({quote.change_percent:+.2f}%)"
     updated = f"{quote.updated_at:%Y-%m-%d %H:%M UTC}"
-    return f"{title}\n  {price}  {change}\n  {t('quote.source_updated', source=quote.source, time=updated)}"
+    return f"{title}\n  {price}  {change}\n  " + t("quote.source_updated", source=quote.source, time=updated)
+
+
+def format_footer(quotes: list[Quote]) -> str:
+    """One line under all quotes: where they came from and the newest update time."""
+    sources = " / ".join(dict.fromkeys(quote.source for quote in quotes))
+    updated = f"{max(quote.updated_at for quote in quotes):%Y-%m-%d %H:%M UTC}"
+    return t("quote.source_updated", source=sources, time=updated)
 
 
 def _display_width(value: str) -> int:

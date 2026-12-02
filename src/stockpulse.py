@@ -16,8 +16,9 @@ from typing import Any, Optional
 import grid_path  # noqa: F401  (herdr-dock-grid on sys.path, before herdr_api)
 import herdr_api
 from quotes import QuoteError, fetch_quote
+import i18n
 from i18n import t
-from render import format_quote
+from render import format_footer, format_quote
 
 
 import dock_layout as layout
@@ -64,14 +65,20 @@ def symbols_from(config: dict[str, Any], supplied: list[str]) -> list[str]:
 
 def run_quote(symbols: list[str], itick_token: str) -> int:
     failures = 0
-    for index, symbol in enumerate(symbols):
-        if index:
-            print()
+    quotes = []
+    for symbol in symbols:
         try:
-            print(format_quote(fetch_quote(symbol, itick_token)))
+            quotes.append(fetch_quote(symbol, itick_token))
         except QuoteError as error:
             failures += 1
             print(f"{symbol}\n  {t('quote.error', error=error)}", file=sys.stderr)
+    for index, quote in enumerate(quotes):
+        if index:
+            print()
+        print(format_quote(quote).rsplit("\n", 1)[0])  # the source line moves to the footer
+    if quotes:
+        print()
+        print(format_footer(quotes))
     return 1 if failures else 0
 
 
@@ -201,11 +208,14 @@ def main() -> int:
         prog="stockpulse",
         description="Display live stock prices and up/down movement from the prior close.",
     )
-    parser.add_argument("action", choices=["quote", "panel", "dock-host"])
+    parser.add_argument("action", choices=["quote", "panel", "dock-host", "symbols-get", "symbols-set"])
     parser.add_argument("symbols", nargs="*", help="Symbols such as AAPL or 005930.KS")
     parser.add_argument("--pane", help="dock pane id (dock-host only)")
     parser.add_argument("--config", help="Path to a configuration JSON file")
+    parser.add_argument("--lang", help="Display language, e.g. en or ko (default: the OS language)")
     args = parser.parse_args()
+    if args.lang:
+        i18n.set_language(args.lang)
 
     if args.action == "panel":
         return open_dashboard()
@@ -217,6 +227,17 @@ def main() -> int:
             layout.release_dock_pane(STOCKPULSE_KEY)
 
     try:
+        if args.action == "symbols-get":
+            print(json.dumps(read_config(config_path(args.config)).get("symbols", []), ensure_ascii=False))
+            return 0
+        if args.action == "symbols-set":
+            # 저장 목록을 통째로 바꾼다. 다른 설정 키는 그대로 둔다.
+            path = config_path(args.config)
+            config = read_config(path)
+            config["symbols"] = list(dict.fromkeys(symbol.strip().upper() for symbol in args.symbols if symbol.strip()))
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            return 0
         config = read_config(config_path(args.config))
         return run_quote(symbols_from(config, args.symbols), str(config.get("itick_token", "")))
     except ValueError as error:
