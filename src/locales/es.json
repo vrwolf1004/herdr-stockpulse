@@ -1,7 +1,10 @@
 {
   "panel.source": "Fuente: {sources}",
   "panel.refresh": "Actualiza cada {seconds} s",
-  "panel.close": "[Ctrl+C] cerrar",
+  "panel.close": "[Ctrl+H] ayuda  [Ctrl+Q] salir",
+  "panel.help.title": "Ayuda",
+  "panel.help.body": "Ctrl+H  ayuda (abre esta ventana)\nCtrl+Q  salir (pide y)\nEsc  cerrar ayuda",
+  "panel.quit.confirm": "¿Salir? Pulsa y para salir, otra tecla para quedarte",
   "panel.config_error": "Error de configuración: {error}",
   "panel.refresh_failed": "Error al actualizar: {kind}: {error}",
   "panel.retrying": "Reintento en {seconds} s",

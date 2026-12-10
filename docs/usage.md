@@ -51,8 +51,8 @@ reuses a free dock pane when available; otherwise it creates a pane in an
 available grid cell. The dashboard is drawn in a box,
 with colored `▲`/`▼` daily movement, quote timestamps, and the provider source
 in its footer. Prices refresh automatically every 60 seconds. A quote that does not arrive within 45 seconds is shown with its previous value marked `delayed`; if there is no previous value yet, it shows `waiting for quote`.
-Press `Ctrl+C` to stop the dashboard and return to the shell prompt; the pane
-itself stays open.
+Press `Ctrl+Q`, then `y`, to stop the dashboard and return to the shell prompt; the pane
+itself stays open. `Ctrl+H` shows the keys and `Esc` closes that help.
 
 - The shared `herdr-dock` workspace is kept at the bottom of the workspace
   list, where dock-style plugins such as `herdr-ai-feedbag` appear in the
@@ -77,9 +77,9 @@ On Windows, use the platform-specific action ID:
 herdr plugin action invoke open-windows --plugin herdr-stockpulse
 ```
 
-### Reopen after Ctrl+C
+### Reopen after Ctrl+Q
 
-After Ctrl+C, run **StockPulse: open dashboard** again from the herdr action
+After Ctrl+Q and y, run **StockPulse: open dashboard** again from the herdr action
 menu, or invoke the action using one of the commands above. The previous
 dashboard releases its agent registration; its sidebar quote rows expire
 within about 90 seconds. Typing just `open` in a shell does not invoke the

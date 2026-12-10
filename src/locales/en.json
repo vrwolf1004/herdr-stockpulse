@@ -1,7 +1,10 @@
 {
   "panel.source": "Source: {sources}",
   "panel.refresh": "Refreshes {seconds} s",
-  "panel.close": "[Ctrl+C] close",
+  "panel.close": "[Ctrl+H] help  [Ctrl+Q] quit",
+  "panel.help.title": "Help",
+  "panel.help.body": "Ctrl+H  help (opens this box)\nCtrl+Q  quit, asks for y\nEsc  close help",
+  "panel.quit.confirm": "Quit? Press y to quit, any other key to stay",
   "panel.config_error": "Configuration error: {error}",
   "panel.refresh_failed": "Refresh failed: {kind}: {error}",
   "panel.retrying": "Retrying in {seconds}s",

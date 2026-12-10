@@ -1,7 +1,10 @@
 {
   "panel.source": "出典: {sources}",
   "panel.refresh": "{seconds}秒ごとに更新",
-  "panel.close": "[Ctrl+C] 閉じる",
+  "panel.close": "[Ctrl+H] ヘルプ  [Ctrl+Q] 終了",
+  "panel.help.title": "ヘルプ",
+  "panel.help.body": "Ctrl+H  ヘルプ（この窓を開く）\nCtrl+Q  終了（y で確認）\nEsc  ヘルプを閉じる",
+  "panel.quit.confirm": "終了しますか？ y で終了、ほかのキーで取り消し",
   "panel.config_error": "設定エラー: {error}",
   "panel.refresh_failed": "更新に失敗しました: {kind}: {error}",
   "panel.retrying": "{seconds}秒後に再試行します",

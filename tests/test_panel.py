@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -55,17 +56,68 @@ class RefreshScheduleTest(unittest.TestCase):
             clock["now"] += 20.0  # 요청이 20초 걸렸다
             return "contents", {}
 
-        def fake_sleep(seconds):
+        stop = threading.Event()
+
+        def fake_wait(seconds):
             sleeps.append(seconds)
-            raise KeyboardInterrupt  # 두 번째 바퀴로 가지 않도록 한 번만 돌린다
+            stop.set()  # 두 번째 바퀴로 가지 않도록 한 번만 돌린다 (갱신 대기는 STOP.wait)
+            return True
 
         with mock.patch.object(panel, "render_once", side_effect=slow_render), \
+                mock.patch.object(panel, "STOP", stop), \
+                mock.patch.object(stop, "wait", side_effect=fake_wait), \
+                mock.patch.object(panel.threading, "Thread"), \
                 mock.patch.object(panel.time, "monotonic", side_effect=lambda: clock["now"]), \
-                mock.patch.object(panel.time, "sleep", side_effect=fake_sleep), \
                 mock.patch.object(sys, "argv", ["stockpulse-panel"]), \
                 contextlib.redirect_stdout(io.StringIO()):
             panel.main()
         self.assertEqual(sleeps, [panel.REFRESH_SECONDS - 20.0])
+
+
+class ScreenKeyTest(unittest.TestCase):
+    def setUp(self):
+        self.stop = threading.Event()
+        self.patches = [mock.patch.object(panel, "STOP", self.stop)]
+        for patch in self.patches:
+            patch.start()
+        self.screen = panel.Screen()
+        self.out = io.StringIO()
+
+    def tearDown(self):
+        for patch in self.patches:
+            patch.stop()
+
+    def press(self, *keys):
+        with contextlib.redirect_stdout(self.out):
+            for key in keys:
+                self.screen.key(key)
+
+    def test_ctrl_h_opens_help_and_only_esc_closes_it(self):
+        self.press("\x08")
+        self.assertTrue(self.screen.help_open)
+        self.press("\x08")  # Ctrl+H does not close it
+        self.assertTrue(self.screen.help_open)
+        self.press("x", "\x11")  # other keys, including Ctrl+Q, do nothing while help is open
+        self.assertTrue(self.screen.help_open)
+        self.assertFalse(self.screen.quit_asked)
+        self.press("\x1b")
+        self.assertFalse(self.screen.help_open)
+
+    def test_ctrl_q_asks_and_only_y_quits(self):
+        self.press("\x11")
+        self.assertTrue(self.screen.quit_asked)
+        self.assertFalse(self.stop.is_set())
+        self.press("n")  # any other key cancels
+        self.assertFalse(self.screen.quit_asked)
+        self.assertFalse(self.stop.is_set())
+        self.press("\x11", "y")
+        self.assertTrue(self.stop.is_set())
+
+    def test_ctrl_c_does_not_quit(self):
+        self.press("\x03", "\x03")
+        self.assertFalse(self.stop.is_set())
+        self.assertFalse(self.screen.quit_asked)
+        self.assertFalse(self.screen.help_open)
 
 
 class KeepAtBottomTest(unittest.TestCase):

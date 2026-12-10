@@ -192,7 +192,7 @@ def _open_dashboard() -> int:
     if any(agent.get("agent") == AGENT_ID for agent in agents):
         return 0  # already docked
     # 대시보드는 dock 의 2x2 격자 안에 들어간다. 빈 pane 이 있으면 쓰고, 없으면 격자로 나눈다.
-    # 대시보드가 끝나면(Ctrl+C) 그 셸 프롬프트가 그대로 남는다.
+    # 대시보드가 끝나면(Ctrl+Q 후 y) 그 셸 프롬프트가 그대로 남는다.
     try:
         workspace_id, pane_id = layout.ensure_dock_pane(STOCKPULSE_KEY, SRC_DIR)
         herdr_cli("pane", "run", pane_id, sys.executable, "-X", "utf8", os.path.abspath(__file__), "dock-host", "--pane", pane_id)
@@ -220,7 +220,7 @@ def main() -> int:
     if args.action == "panel":
         return open_dashboard()
     if args.action == "dock-host":
-        # 대시보드 pane 안에서 패널을 실행하고, 끝나면(pane 닫힘 또는 Ctrl+C) 도크 자리를 놓아 레지스트리를 비운다.
+        # 대시보드 pane 안에서 패널을 실행하고, 끝나면(pane 닫힘 또는 Ctrl+Q 후 y) 도크 자리를 놓아 레지스트리를 비운다.
         try:
             return subprocess.call([sys.executable, "-X", "utf8", PANEL_PATH, "--pane", args.pane])
         finally:

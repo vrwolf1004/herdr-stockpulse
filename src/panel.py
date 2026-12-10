@@ -6,6 +6,8 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor, wait
 import os
 import re
+import sys
+import threading
 import time
 import unicodedata
 
@@ -28,6 +30,7 @@ TITLE = "🐺  herdr-stockpulse  🌕"
 MIN_BOX_INNER = 44
 MAX_BOX_INNER = 70
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+STOP = threading.Event()  # Ctrl+Q 를 눌러 y 로 확인하면 켜진다. 갱신 루프와 조회 대기가 이것을 보고 끝난다.
 
 
 def _fetch_or_error(symbol, itick_token):
@@ -95,7 +98,10 @@ def dashboard(symbols, itick_token, last_quotes=None):
     # 병렬로 받되 한 바퀴는 QUOTE_DEADLINE_SECONDS 를 넘기지 않는다. 기한 안에 끝나지 않은 조회는 버리고 다음 바퀴에서 다시 한다.
     pool = ThreadPoolExecutor(max_workers=MAX_PARALLEL_REQUESTS)
     futures = {symbol: pool.submit(_fetch_or_error, symbol, itick_token) for symbol in symbols}
-    done, _ = wait(list(futures.values()), timeout=QUOTE_DEADLINE_SECONDS)
+    deadline = time.monotonic() + QUOTE_DEADLINE_SECONDS
+    while not STOP.is_set() and time.monotonic() < deadline and not all(f.done() for f in futures.values()):
+        wait(list(futures.values()), timeout=0.2)  # 0.2 초마다 끝났는지와 종료 요청을 확인한다 (Ctrl+Q 가 기다리지 않게)
+    done = {future for future in futures.values() if future.done()}
     for future in futures.values():
         future.cancel()  # 아직 시작하지 않은 조회는 취소한다 (이미 도는 것은 끝까지 두고 결과만 버린다)
     pool.shutdown(wait=False)
@@ -156,6 +162,78 @@ def report_sidebar(pane_id, tokens):
     })
 
 
+class Screen:
+    """What the pane shows, and the keys that change it. The refresh loop and the key reader both draw through here."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.frame = ""  # the last dashboard; drawn again when a key opens or closes the help box
+        self.help_open = False  # Ctrl+H 도움말 (Esc 로만 닫는다)
+        self.quit_asked = False  # Ctrl+Q 뒤 "종료할까요?" 를 묻는 중 (y 만 끝낸다)
+
+    def set_frame(self, frame):
+        with self.lock:
+            self.frame = frame
+            self._draw()
+
+    def key(self, key):
+        with self.lock:
+            if key == "\x1b":  # Esc: closes the help box, or cancels the quit question
+                self.help_open = False
+                self.quit_asked = False
+            elif self.help_open:  # while help is open no other key does anything
+                return
+            elif self.quit_asked:  # after Ctrl+Q only y quits; any other key cancels
+                self.quit_asked = False
+                if key == "y":
+                    STOP.set()
+                    return
+            elif key == "\x08":  # Ctrl+H: opens the help box (Esc closes it)
+                self.help_open = True
+            elif key == "\x11":  # Ctrl+Q: asks first
+                self.quit_asked = True
+            else:
+                return
+            self._draw()
+
+    def _draw(self):
+        if self.help_open:
+            body = box([t("panel.help.body").split("\n")], title=t("panel.help.title"))
+        else:
+            body = self.frame + ("\n" + t("panel.quit.confirm") if self.quit_asked else "")
+        print("\033[2J\033[H" + body, flush=True)
+
+
+def read_keys(screen):
+    """Reads keys one at a time: the Windows console, or a terminal in cbreak mode (Ctrl+C is a key there, not a signal)."""
+    if os.name == "nt":
+        import msvcrt
+        while not STOP.is_set():
+            if not msvcrt.kbhit():
+                time.sleep(0.05)
+                continue
+            key = msvcrt.getwch()
+            if key in ("\x00", "\xe0"):  # 화살표 같은 특수키는 뒤에 한 글자가 더 온다
+                msvcrt.getwch()
+                continue
+            screen.key(key.lower())
+    else:
+        import select
+        import termios
+        fd = sys.stdin.fileno()
+        saved = termios.tcgetattr(fd)
+        attrs = termios.tcgetattr(fd)
+        attrs[3] &= ~(termios.ICANON | termios.ECHO | termios.ISIG)  # ISIG off: Ctrl+C arrives as a key
+        attrs[6][termios.VMIN], attrs[6][termios.VTIME] = 1, 0
+        termios.tcsetattr(fd, termios.TCSANOW, attrs)
+        try:
+            while not STOP.is_set():
+                if select.select([fd], [], [], 0.1)[0]:
+                    screen.key(os.read(fd, 1).decode("utf-8", "ignore").lower())
+        finally:
+            termios.tcsetattr(fd, termios.TCSANOW, saved)
+
+
 def main():
     parser = argparse.ArgumentParser(prog="stockpulse-panel")
     parser.add_argument("--config", help="Path to a configuration JSON file")
@@ -163,8 +241,11 @@ def main():
     parser.add_argument("--once", action="store_true", help="Render once and exit")
     args = parser.parse_args()
     last_quotes = {}  # 종목 → 마지막으로 받은 시세. 바퀴가 바뀌어도 유지되어 지연 표시에 쓴다.
+    screen = Screen()
+    if not args.once and sys.stdin.isatty():
+        threading.Thread(target=read_keys, args=(screen,), daemon=True).start()
     try:
-        while True:
+        while not STOP.is_set():
             started = time.monotonic()  # 다음 갱신은 이 시각부터 REFRESH_SECONDS 뒤다 (요청 시간을 포함)
             try:
                 contents, sidebar_value = render_once(args.config, last_quotes)
@@ -176,15 +257,15 @@ def main():
             except Exception as error:  # noqa: BLE001 - keep the docked pane alive; retry next round
                 contents = box([[t("panel.refresh_failed", kind=type(error).__name__, error=error)],
                                 [t("panel.retrying", seconds=REFRESH_SECONDS) + "   " + _style(t("panel.close"), "2")]])
-            print("\033[2J\033[H" + contents, flush=True)
+            screen.set_frame(contents)
             if args.once:
                 return 0
-            time.sleep(max(0.0, started + REFRESH_SECONDS - time.monotonic()))
-    except KeyboardInterrupt:
-        return 0  # Ctrl+C 로 멈춘 것이므로 트레이스백 없이 끝나고, pane 은 원래 셸로 돌아간다
+            STOP.wait(max(0.0, started + REFRESH_SECONDS - time.monotonic()))
     finally:
+        STOP.set()  # 키 읽기 쓰레드도 여기서 멈춘다
         if args.pane:
             herdr_api.try_request("pane.release_agent", {"pane_id": args.pane, "source": SOURCE, "agent": AGENT_ID})
+    return 0
 
 
 if __name__ == "__main__":

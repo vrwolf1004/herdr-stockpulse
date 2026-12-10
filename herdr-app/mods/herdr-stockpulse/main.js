@@ -2,15 +2,18 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Input, InputState } from "gpui-base";
-import { exec, theme, props, closeOverlay } from "herdr";
+import { exec, theme, props, openOverlay } from "herdr";
 
 const ROOT = "C:/work/app/herdr-stockpulse";
 const PY = "python";
+// Ctrl+Q asks before closing this window; the shipped confirm mod runs the close on Enter.
+const askClose = () => openOverlay({ mod: "confirm", kind: "dialog", props: { title: "Close this window?", detail: "Enter closes it. Esc keeps it open.", command: { name: "overlay.close", args: { id: props().overlay } } } });
 
 export default class PluginView extends View {
   init(_props, cx) {
     this.handle = cx.focus_handle();
     this.text = "";
+    this.helpOpen = false; // Ctrl+H shows the keys in place of the list; only Esc closes it
     this.footer = ""; // source and update time, drawn under the list box
     this.error = "";
     this.loading = false;
@@ -64,6 +67,18 @@ export default class PluginView extends View {
     });
   }
 
+  // Ctrl+H help: the keys, in place of the quote list. English only, like the rest of this window.
+  helpView(t) {
+    const row = (keys, text) => h_flex().gap(10).items_center()
+      .child(div().w(64).font_semibold().text_color(t.foreground).child(keys))
+      .child(div().text_color(t.muted).child(text));
+    return v_flex().id("herdr-stockpulse-help").flex_1().min_h(0).p(12).gap(10).rounded(10)
+      .bg(t.surface).border(1).border_color(t.border)
+      .child(row("Ctrl+H", "help (opens this box)"))
+      .child(row("Ctrl+Q", "quit, asks for y"))
+      .child(row("Esc", "close help"));
+  }
+
   render(cx) {
     const t = theme();
     const lines = this.text ? this.text.split("\n") : [];
@@ -75,7 +90,13 @@ export default class PluginView extends View {
     return v_flex()
       .id("herdr-stockpulse")
       .track_focus(this.handle)
-      .on_key_down((e) => { if (e.key === "escape") return closeOverlay(props().overlay); if (e.key === "r") this.refresh(cx); })
+      .on_key_down((e) => {
+        if (e.key === "escape") { this.helpOpen = false; return cx.notify(); }
+        if (this.helpOpen) return; // while help is open no other key does anything
+        if (e.keystroke === "ctrl-h") { this.helpOpen = true; return cx.notify(); }
+        if (e.keystroke === "ctrl-q") return askClose();
+        if (e.key === "r") this.refresh(cx);
+      })
       .size_full().min_h(0).p(12).gap(10).bg(t.popover).text_size(12)
       .child(h_flex().px(12).h(30).items_center().justify_between().rounded(10).bg(t.surface).border(1).border_color(t.border)
         .child(h_flex().gap(8).items_center()
@@ -103,7 +124,7 @@ export default class PluginView extends View {
             this.symbols = this.symbols.filter((x) => x !== sym);
             this.save(cx);
           }).child("✕")))))
-      .child(v_flex().id("herdr-stockpulse-quotes").flex_1().min_h(0).overflow_y_scroll().p(10).gap(2).rounded(10)
+      .child(this.helpOpen ? this.helpView(t) : v_flex().id("herdr-stockpulse-quotes").flex_1().min_h(0).overflow_y_scroll().p(10).gap(2).rounded(10)
         .bg(t.surface).border(1).border_color(t.border)
         .children(rows.length ? rows : [div().text_color(t.muted).child(this.loading ? "fetching quotes…" : "no quotes")]))
       .child(div().id("herdr-stockpulse-footer").text_size(11).text_color(t.muted).child(this.footer))

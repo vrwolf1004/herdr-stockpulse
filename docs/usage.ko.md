@@ -76,9 +76,9 @@ Windows에서는 플랫폼별 액션 ID를 사용합니다.
 herdr plugin action invoke open-windows --plugin herdr-stockpulse
 ```
 
-### Ctrl+C 후 다시 열기
+### Ctrl+Q 후 다시 열기
 
-Ctrl+C 후에는 herdr 액션 메뉴에서 **StockPulse: open dashboard**를 다시 실행하거나,
+Ctrl+Q 를 누르고 y 로 끝낸 뒤에는 herdr 액션 메뉴에서 **StockPulse: open dashboard**를 다시 실행하거나,
 위의 명령 중 하나로 액션을 실행합니다. 이전 대시보드의 agent 등록은 해제되며, 사이드바의
 시세 행은 약 90초 안에 사라집니다. 셸에 `open`만 입력하면 플러그인 액션이 실행되지
 않습니다. 액션 id를 먼저 쓰고 `--plugin`으로 플러그인을 지정해야 합니다.

@@ -37,7 +37,7 @@ Dashboard:
 │   420.72 USD  ▼ -1.52 (-0.36%)                               │
 │   2025-03-08 15:30 UTC                                       │
 ├──────────────────────────────────────────────────────────────┤
-│ Yahoo Finance   Refreshes every 60 seconds   Ctrl+C to close │
+│ Yahoo Finance   Refreshes every 60 seconds   Ctrl+Q to quit  │
 ╰──────────────────────────────────────────────────────────────╯
 ```
 

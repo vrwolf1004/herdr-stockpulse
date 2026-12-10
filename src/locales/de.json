@@ -1,7 +1,10 @@
 {
   "panel.source": "Quelle: {sources}",
   "panel.refresh": "Aktualisierung alle {seconds} s",
-  "panel.close": "[Ctrl+C] schließen",
+  "panel.close": "[Strg+H] Hilfe  [Strg+Q] beenden",
+  "panel.help.title": "Hilfe",
+  "panel.help.body": "Strg+H  Hilfe (öffnet dieses Fenster)\nStrg+Q  beenden (fragt nach y)\nEsc  Hilfe schließen",
+  "panel.quit.confirm": "Beenden? y zum Beenden, andere Taste zum Bleiben",
   "panel.config_error": "Konfigurationsfehler: {error}",
   "panel.refresh_failed": "Aktualisierung fehlgeschlagen: {kind}: {error}",
   "panel.retrying": "Neuer Versuch in {seconds} s",

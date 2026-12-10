@@ -1,7 +1,10 @@
 {
   "panel.source": "Источник: {sources}",
   "panel.refresh": "Обновление каждые {seconds} с",
-  "panel.close": "[Ctrl+C] закрыть",
+  "panel.close": "[Ctrl+H] справка  [Ctrl+Q] выход",
+  "panel.help.title": "Справка",
+  "panel.help.body": "Ctrl+H  справка (открывает окно)\nCtrl+Q  выход (спросит y)\nEsc  закрыть справку",
+  "panel.quit.confirm": "Выйти? y — выйти, любая другая клавиша — остаться",
   "panel.config_error": "Ошибка конфигурации: {error}",
   "panel.refresh_failed": "Сбой обновления: {kind}: {error}",
   "panel.retrying": "Повтор через {seconds} с",
