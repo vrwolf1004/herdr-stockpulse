@@ -1,8 +1,9 @@
-// herdr-app view for herdr-stockpulse: live quotes from src/stockpulse.py, refreshed on demand. Nothing is written.
+// herdr-app view for herdr-stockpulse: live quotes from src/extend/stockpulse.py, refreshed on demand. Nothing is written.
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Input, InputState } from "gpui-base";
 import { exec, theme, props, openOverlay } from "herdr";
+import { splitQuoteOutput, trendOf, normalizeCode, withCode, withoutCode } from "./core.js";
 
 const ROOT = "C:/work/app/herdr-stockpulse";
 const PY = "python";
@@ -28,24 +29,24 @@ export default class PluginView extends View {
   // Runs `stockpulse.py quote` once; its stdout is the quote block, stderr the per-symbol error lines.
   // Loads the saved codes from config.json once, then quotes them.
   load(cx) {
-    exec(PY, ["-X", "utf8", ROOT + "/src/stockpulse.py", "symbols-get"], { cwd: ROOT, timeout: 30000 })
+    exec(PY, ["-X", "utf8", ROOT + "/src/extend/stockpulse.py", "symbols-get"], { cwd: ROOT, timeout: 30000 })
       .then((r) => { try { this.symbols = JSON.parse(r.stdout); } catch { this.symbols = []; } this.refresh(cx); })
       .catch(() => this.refresh(cx));
   }
 
   addCode(cx) {
-    const v = this.code.value().trim().toUpperCase();
+    const v = normalizeCode(this.code.value());
     this.error = "Input: \"" + v + "\" (Enter or focus-out detected)"; // shows whether the event fired and what it read
     if (!v) return cx.notify();
     this.code.set_value("");
-    if (!this.symbols.includes(v)) this.symbols.push(v);
+    this.symbols = withCode(this.symbols, v);
     this.save(cx);
   }
 
   // Writes the codes to config.json (symbols-set keeps the other keys), then quotes them.
   save(cx) {
     cx.notify(); // show the new list at once; the file write and quotes follow
-    exec(PY, ["-X", "utf8", ROOT + "/src/stockpulse.py", "symbols-set", ...this.symbols], { cwd: ROOT, timeout: 30000 })
+    exec(PY, ["-X", "utf8", ROOT + "/src/extend/stockpulse.py", "symbols-set", ...this.symbols], { cwd: ROOT, timeout: 30000 })
       .then((r) => { if (r.code) this.error = (r.stderr || r.stdout || "save failed").trim(); })
       .catch((e) => { this.error = String(e); })
       .finally(() => this.refresh(cx));
@@ -56,11 +57,11 @@ export default class PluginView extends View {
     this.loading = true;
     cx.notify();
     cx.spawn(async (cx) => {
-      const r = await exec(PY, ["-X", "utf8", ROOT + "/src/stockpulse.py", "quote", "--lang", "en", ...this.symbols], { cwd: ROOT, timeout: 60000 })
+      const r = await exec(PY, ["-X", "utf8", ROOT + "/src/extend/stockpulse.py", "--lang", "en", "quote", ...this.symbols], { cwd: ROOT, timeout: 60000 })
         .catch((e) => ({ code: 1, stdout: "", stderr: String(e) }));
-      const parts = (r.stdout ?? "").replace(/\r\n/g, "\n").trim().split("\n\n"); // quotes, then one footer paragraph
-      this.footer = parts.length > 1 ? parts.pop() : "";
-      this.text = parts.join("\n\n");
+      const { text, footer } = splitQuoteOutput(r.stdout); // quotes, then one footer paragraph
+      this.footer = footer;
+      this.text = text;
       this.error = (r.stderr ?? "").trim();
       this.loading = false;
       cx.notify();
@@ -83,8 +84,8 @@ export default class PluginView extends View {
     const t = theme();
     const lines = this.text ? this.text.split("\n") : [];
     const rows = lines.map((line, i) => {
-      const up = line.includes("▲"), down = line.includes("▼");
-      const c = up ? t.success ?? t.accent : down ? t.destructive ?? t.muted : t.foreground;
+      const trend = trendOf(line);
+      const c = trend === "up" ? t.success ?? t.accent : trend === "down" ? t.destructive ?? t.muted : t.foreground;
       return div().id("herdr-stockpulse-line-" + i).text_color(c).font_family("JetBrains Mono").child(line || " ");
     });
     return v_flex()
@@ -102,9 +103,13 @@ export default class PluginView extends View {
         .child(h_flex().gap(8).items_center()
           .child(svg("mods/herdr-stockpulse/icon.svg").size(14).text_color(t.accent))
           .child(div().text_size(12).font_semibold().text_color(t.foreground).child("herdr-stockpulse")))
-        .child(div().id("herdr-stockpulse-refresh").px(10).h(22).rounded(8).flex().items_center().border(1).border_color(t.border)
-          .text_color(t.muted).on_click((_e, cx) => this.refresh(cx))
-          .child(this.loading ? "loading…" : "refresh")))
+        .child(h_flex().gap(8).items_center()
+          .child(div().id("herdr-stockpulse-refresh").px(10).h(22).rounded(8).flex().items_center().border(1).border_color(t.border)
+            .text_color(t.muted).on_click((_e, cx) => this.refresh(cx))
+            .child(this.loading ? "loading…" : "refresh"))
+          // window close: the same question as Ctrl+Q (askClose); the chip ✕ below removes one code
+          .child(div().id("herdr-stockpulse-close").w(24).h(24).rounded(8).flex().items_center().justify_center()
+            .text_color(t.muted).text_size(14).on_click((_e, cx) => askClose()).child("✕"))))
       .child(h_flex().gap(8).items_center()
         .child(div().flex_1().min_w(0).child(Input.new(this.code)))
         .child(div().id("herdr-stockpulse-clear").px(10).h(22).rounded(8).flex().items_center().border(1).border_color(t.border)
@@ -121,7 +126,7 @@ export default class PluginView extends View {
         h_flex().id("herdr-stockpulse-chip-" + sym).gap(6).px(8).h(22).rounded(11).items_center().bg(t.surface).border(1).border_color(t.border)
           .child(div().text_size(11).text_color(t.foreground).child(sym))
           .child(div().id("herdr-stockpulse-del-" + sym).text_color(t.muted).on_click((_e, cx) => {
-            this.symbols = this.symbols.filter((x) => x !== sym);
+            this.symbols = withoutCode(this.symbols, sym);
             this.save(cx);
           }).child("✕")))))
       .child(this.helpOpen ? this.helpView(t) : v_flex().id("herdr-stockpulse-quotes").flex_1().min_h(0).overflow_y_scroll().p(10).gap(2).rounded(10)

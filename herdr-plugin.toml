@@ -13,39 +13,39 @@ id = "quote"
 title = "StockPulse: refresh configured quotes"
 platforms = ["linux", "macos"]
 contexts = ["global", "pane", "workspace"]
-command = ["python3", "-X", "utf8", "src/stockpulse.py", "quote"]
+command = ["python3", "-X", "utf8", "src/extend/stockpulse.py", "quote"]
 
 [[actions]]
 id = "open"
 title = "StockPulse: open dashboard"
 platforms = ["linux", "macos"]
 contexts = ["global", "pane", "workspace"]
-command = ["python3", "-X", "utf8", "src/stockpulse.py", "panel"]
+command = ["python3", "-X", "utf8", "src/extend/stockpulse.py", "panel"]
 
 [[panes]]
 id = "dashboard"
 title = "StockPulse"
 platforms = ["linux", "macos"]
 placement = "split"
-command = ["python3", "-X", "utf8", "src/panel.py"]
+command = ["python3", "-X", "utf8", "src/extend/panel.py"]
 
 [[actions]]
 id = "quote-windows"
 title = "StockPulse: refresh configured quotes"
 platforms = ["windows"]
 contexts = ["global", "pane", "workspace"]
-command = ["python", "-X", "utf8", "src/stockpulse.py", "quote"]
+command = ["python", "-X", "utf8", "src/extend/stockpulse.py", "quote"]
 
 [[actions]]
 id = "open-windows"
 title = "StockPulse: open dashboard"
 platforms = ["windows"]
 contexts = ["global", "pane", "workspace"]
-command = ["python", "-X", "utf8", "src/stockpulse.py", "panel"]
+command = ["python", "-X", "utf8", "src/extend/stockpulse.py", "panel"]
 
 [[panes]]
 id = "dashboard-windows"
 title = "StockPulse"
 platforms = ["windows"]
 placement = "split"
-command = ["python", "-X", "utf8", "src/panel.py"]
+command = ["python", "-X", "utf8", "src/extend/panel.py"]

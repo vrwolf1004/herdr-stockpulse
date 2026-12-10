@@ -6,7 +6,6 @@ after a Yahoo Finance failure and only when an iTick token is configured.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
 import time
@@ -16,49 +15,12 @@ from urllib.parse import quote as url_quote
 from urllib.request import Request, urlopen
 
 from i18n import t
+from quote import Quote, QuoteError, TransientQuoteError, _as_dict, _as_float, _itick_params  # noqa: F401
 
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?interval=1d&range=1d"
 ITICK_TICK_URL = "https://api.itick.org/stock/tick?region={region}&code={code}"
 REQUEST_TIMEOUT_SECONDS = 10
 RETRY_DELAY_SECONDS = 1
-
-
-class QuoteError(Exception):
-    """A quote provider could not return a valid quote.
-
-    kind 은 화면 문구를 고르는 범주다: "blocked" (요청 제한, 접근 거부), "bad_format" (응답 구조가 다름), 그 밖은 None.
-    """
-
-    def __init__(self, message="", kind=None):
-        super().__init__(message)
-        self.kind = kind
-
-
-class TransientQuoteError(QuoteError):
-    """A provider failure that may succeed on retry: rate limit, server error, or network error."""
-
-
-@dataclass(frozen=True)
-class Quote:
-    symbol: str
-    price: float
-    previous_close: Optional[float]
-    currency: Optional[str]
-    name: Optional[str]
-    source: str
-    updated_at: datetime
-
-    @property
-    def change(self) -> Optional[float]:
-        if self.previous_close is None:
-            return None
-        return self.price - self.previous_close
-
-    @property
-    def change_percent(self) -> Optional[float]:
-        if self.previous_close in (None, 0):
-            return None
-        return (self.price - self.previous_close) / self.previous_close * 100
 
 
 def _get_json(url: str, headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
@@ -89,20 +51,6 @@ def _retry_once_when_transient(fetch: Callable[[], dict[str, Any]]) -> dict[str,
         return fetch()
 
 
-def _as_dict(value: Any) -> dict[str, Any]:
-    """딕셔너리면 그대로, 아니면 빈 딕셔너리. 예상과 다른 응답 구조를 AttributeError 없이 넘기기 위해 쓴다."""
-    return value if isinstance(value, dict) else {}
-
-
-def _as_float(value: Any) -> Optional[float]:
-    if value is None:
-        return None
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return None
-
-
 def fetch_yahoo(symbol: str, get_json: Callable[..., dict[str, Any]] = _get_json) -> Quote:
     """Fetch a quote from the Yahoo chart endpoint used by the Chrome extension."""
     url = YAHOO_CHART_URL.format(symbol=url_quote(symbol, safe=""))
@@ -131,15 +79,6 @@ def fetch_yahoo(symbol: str, get_json: Callable[..., dict[str, Any]] = _get_json
         source="Yahoo Finance",
         updated_at=updated_at,
     )
-
-
-def _itick_params(symbol: str) -> tuple[str, str]:
-    normalized = symbol.upper()
-    if normalized[:6].isdigit() and len(normalized) in (6, 9) and (
-        len(normalized) == 6 or normalized[6:] in (".KS", ".KQ", ".XKRX", ".XKOS")
-    ):
-        return "KR", normalized[:6]
-    return "US", normalized.split(".", 1)[0]
 
 
 def fetch_itick(symbol: str, token: str, get_json: Callable[..., dict[str, Any]] = _get_json) -> Quote:

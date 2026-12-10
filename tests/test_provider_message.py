@@ -6,13 +6,14 @@ from pathlib import Path
 
 os.environ["HERDR_STOCKPULSE_LANG"] = "en"  # 기대 문구는 영어 기준이다. i18n 을 읽기 전에 고정한다.
 SRC = Path(__file__).resolve().parents[1] / "src"
-sys.path.insert(0, str(SRC))
+sys.path.insert(0, str(SRC / "extend"))
+sys.path.insert(0, str(SRC / "core"))
 
 from i18n import t  # noqa: E402
 from quotes import QuoteError, fetch_yahoo  # noqa: E402
 
 RAW_DESCRIPTION = "Symbol SECRET123 not found"
-LOCALES = sorted((SRC / "locales").glob("*.json"))
+LOCALES = sorted((SRC / "extend" / "locales").glob("*.json"))
 
 
 def failing_fetch(payload):

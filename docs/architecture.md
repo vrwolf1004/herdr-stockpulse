@@ -9,19 +9,19 @@ prices, renders a boxed, colored view, and refreshes every 60 seconds.
 
 ```text
 herdr open action
-  -> src/stockpulse.py
+  -> src/extend/stockpulse.py
        -> ensure_dock_pane("herdr-stockpulse") from the linked herdr-dock-grid (required)
        -> do nothing when the stockpulse agent already exists
        -> place dashboard in a cell of the dock's 2×2 pane grid, then pane.run
        -> add the introduction pane when three blocks occupy the grid
-            -> src/panel.py
+            -> src/extend/panel.py
                  -> config.json: symbols and optional iTick token
-                 -> src/quotes.py
+                 -> src/extend/quotes.py
                       -> Yahoo Finance chart API
                       -> iTick API only after a Yahoo failure
-                 -> src/render.py
+                 -> src/extend/render.py
                       -> detail blocks and compact sidebar summary
-                 -> herdr-dock-grid src/herdr_api.py (linked, no local copy)
+                 -> herdr-dock-grid src/dockgrid_extend/herdr_api.py (linked, no local copy)
                       -> report stockpulse agent and $sp_quotes token
 ```
 
@@ -81,9 +81,10 @@ One failing symbol does not stop the remaining configured symbols from refreshin
 
 | Path | Responsibility |
 | --- | --- |
-| `src/stockpulse.py` | Command-line entry point and configuration validation |
-| `src/panel.py` | Refreshing docked dashboard, agent registration, and token reporting |
-| `src/quotes.py` | Provider requests, JSON parsing, normalization, and fallback |
-| `src/render.py` | Detail presentation and compact sidebar summary |
-| `herdr-dock-grid/src/herdr_api.py` | Cross-platform herdr socket client for pane metadata (from the linked herdr-dock-grid) |
+| `src/extend/stockpulse.py` | Command-line entry point and configuration validation |
+| `src/extend/panel.py` | Refreshing docked dashboard, agent registration, and token reporting |
+| `src/extend/quotes.py` | Provider requests, JSON parsing, normalization, and fallback |
+| `src/core/quote.py` | Quote record, provider error classes, and response parsing helpers (no network) |
+| `src/extend/render.py` | Detail presentation and compact sidebar summary |
+| `herdr-dock-grid/src/dockgrid_extend/herdr_api.py` | Cross-platform herdr socket client for pane metadata (from the linked herdr-dock-grid) |
 | `herdr-plugin.toml` | herdr plugin metadata and platform-specific actions |

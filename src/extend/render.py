@@ -5,7 +5,7 @@ from __future__ import annotations
 import unicodedata
 
 from i18n import t
-from quotes import Quote
+from quote import Quote
 
 # herdr allows at most 16 Agents-sidebar rows. With the standard feedbag rows,
 # five two-line quotes plus the overflow row remain within that limit.

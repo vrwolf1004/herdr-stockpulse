@@ -1,7 +1,7 @@
 {
   "place": "none",
   "title": "herdr-stockpulse",
-  "overlay": { "kind": "popup", "width": 420, "height": 360 },
+  "overlay": { "kind": "window", "key": "herdr-stockpulse", "width": 420, "height": 360 },
   "palette": [
     { "title": "herdr-stockpulse: open", "command": "mod.open", "args": { "name": "herdr-stockpulse" }, "words": "herdr-stockpulse stockpulse stock stocks quote" }
   ]

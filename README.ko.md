@@ -64,6 +64,7 @@ Windows에서는 각 액션 ID 뒤에 `-windows`를 붙입니다. 종목과 사�
 ## 요구 사항
 
 - Windows, Linux, macOS
+- Python 3: Windows 에서는 `python`, Linux·macOS 에서는 `python3` 명령입니다 (`herdr-plugin.toml` 과 같음).
 - herdr 0.9.0 이상
 - Python 3.8 이상, 표준 라이브러리만 사용
 
@@ -77,7 +78,8 @@ Windows에서는 각 액션 ID 뒤에 `-windows`를 붙입니다. 종목과 사�
 ## 개발
 
 ```sh
-python -m unittest discover -s tests
+python -m unittest discover -s tests    # Windows
+python3 -m unittest discover -s tests   # Linux, macOS
 ```
 
 ## 프로젝트 응원하기

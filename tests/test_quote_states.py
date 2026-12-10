@@ -12,14 +12,15 @@ from urllib.error import HTTPError
 
 os.environ["HERDR_STOCKPULSE_LANG"] = "en"  # 기대 문구는 영어 기준이다. i18n 을 읽기 전에 고정한다.
 SRC = Path(__file__).resolve().parents[1] / "src"
-sys.path.insert(0, str(SRC))
+sys.path.insert(0, str(SRC / "extend"))
+sys.path.insert(0, str(SRC / "core"))
 
 import panel  # noqa: E402
 import quotes  # noqa: E402
 from i18n import t  # noqa: E402
 from quotes import Quote, QuoteError, TransientQuoteError  # noqa: E402
 
-LOCALES = sorted((SRC / "locales").glob("*.json"))
+LOCALES = sorted((SRC / "extend" / "locales").glob("*.json"))
 NEW_KEYS = ("quote.stale", "quote.pending", "quote.blocked", "quote.bad_format", "quote.hint_itick")
 
 

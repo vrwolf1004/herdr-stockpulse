@@ -8,12 +8,11 @@
 ## 개선 항목
 
 - **[중간] `herdr_cli()` 에 시간 제한이 없음** (확인 필요)
-  - 근거: `src/stockpulse.py:97-98`(`herdr_cli()`). 호출 위치: `:114`(`pane layout`), `:132`(`pane split`), `:138-139`(`agent list`, `pane list`), `:150-151`(`pane rename`, `pane run`).
-  - herdr 가 응답하지 않으면 도크 칸을 만드는 단계가 멈춘다. 같은 문제가 `src/herdr_api.py:42`, `:140` 에도 있다(공용 모듈 항목). 고칠 때는 herdr-dock-grid 원본만 바꾼다.
+  - 근거: `src/extend/stockpulse.py:98-106`(`herdr_cli()`, 2026-12-10 확인: 아직 시간 제한이 없다). 호출 위치: `:115`(`pane layout`), `:133`(`pane split`), `:139-140`(`agent list`, `pane list`), `:151-152`(`pane rename`, `pane run`).
+  - herdr 가 응답하지 않으면 도크 칸을 만드는 단계가 멈춘다. 공용 모듈 `dockgrid_extend/herdr_api.py`(herdr-dock-grid) 에도 같은 문제가 있다고 적었으나, 2026-12-10 확인: 그 파일의 `cli()` 에는 제한 시간이 있다(`:64`). 이 저장소의 `herdr_cli()` 에는 없다. 고칠 때는 herdr-dock-grid 원본만 바꾼다.
 
-- **[낮음] 공용 소개 칸 파일 동기화를 도구로 확인할 수 있음** (확인됨, 개선 여지)
-  - 근거: `tools/sync_dock_intro.py:16`(`PLUGINS` 목록), `tests/test_intro_sync.py:27-33`
-  - 기준 파일은 이 저장소의 `src/intro.py` 이고 복사본은 herdr-radio, herdr-ai-feedbag, herdr-timekit, herdr-simple-git 에 있다. 현재 네 복사본은 기준 파일과 같다(diff 확인). 도구는 형제 저장소 폴더가 있어야 동작하므로, 저장소 하나만 받은 환경에서는 테스트가 건너뛰어진다는 점을 문서에 적는다.
+- **[낮음] 소개 칸 파일은 각 플러그인이 자기 것을 쓴다** (2026-12-10 정리, 공용 인트로는 취소)
+  - 이 저장소는 자기 `src/extend/intro.py` 를 쓰고, `INTRO_SCRIPT` 는 `SRC_DIR`(= `src/extend`) 기준이다. 복사 도구(`tools/sync_dock_intro.py`)와 테스트(`tests/test_intro_sync.py`)는 없다.
 
 ## 관련 기존 항목 (todo.md)
 

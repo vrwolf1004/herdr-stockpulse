@@ -1,6 +1,6 @@
 @echo off
 rem Pick where the plugin runs, then run it.
-rem   1) tui here      : run the dashboard (src/panel.py, herdr-plugin.toml pane dashboard-windows) in this cmd window
+rem   1) tui here      : run the dashboard (src/extend/panel.py, herdr-plugin.toml pane dashboard-windows) in this cmd window
 rem   2) app window    : open this plugin's mod as a draggable window (mod.open)
 rem   3) app here      : under verification. Shows a warning, then opens the app in a pane (right or down)
 rem The plugin name is taken from this script's folder (the plugin repo), so the script works in any plugin.
@@ -21,7 +21,7 @@ exit /b 1
 :tui
 rem The command comes from the dashboard-windows pane in herdr-plugin.toml
 pushd "%~dp0.."
-python -X utf8 "src/panel.py"
+python -X utf8 "src/extend/panel.py"
 popd
 exit /b
 

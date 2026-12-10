@@ -1,0 +1,309 @@
+# 테스트 기록: herdr-stockpulse core/extend 정리 결과
+
+- 날짜: 2026-12-10
+- 대상: `src/core/quote.py`(신규), `src/extend/*.py`(이동), `herdr-app/mods/herdr-stockpulse/core.js`(신규), `main.js`(분리 후)
+- 테스트 명령은 README.md 의 "python -m unittest discover -s tests" 를 따랐다.
+
+## 1. Python 단위 테스트
+
+실행: `cd herdr-stockpulse && python -m unittest discover -s tests`
+
+- 결과: Ran 71 tests, FAILED (failures=1). 70 통과, 1 실패.
+- 실패: `tests/test_intro_sync.py` 의 `IntroSyncTests.test_copies_match_canonical_when_present` (assert 는 33행, `sync_dock_intro.check() == 0`).
+- 원인: 다른 플러그인의 `src/intro.py` 복사본이 기준 파일과 다르다. 다름으로 나온 파일은 `herdr-radio`, `herdr-timekit`, `herdr-simple-git` 의 `src/intro.py` 세 개다.
+- 이번 정리와의 관계: 기준 파일 위치만 `src/intro.py` 에서 `src/extend/intro.py` 로 바뀌었고 내용은 그대로다. 복사본이 기준과 어긋난 것은 정리 전 기준선(같은 테스트 실패)에서도 있었다. 원인은 복사본 동기화(`tools/sync_dock_intro.py`) 를 다시 실행하지 않은 것이다. 코드는 고치지 않았다.
+
+## 2. herdr-app check
+
+실행: `herdr-app check herdr-app/mods/herdr-stockpulse`
+
+- 결과: check passed.
+- 경고 두 개: mod 가 `python` 을 실제로 실행한다는 경고, 그리고 리로드 중 끝나지 않은 스크립트 작업이 1개 있다는 경고. 둘 다 check 결과는 통과다.
+
+## 3. node --check (JS)
+
+실행: ESM 문법이라 임시 `.mjs` 복사본(저장소 밖 scratchpad)에 대해 `node --check`.
+
+- `herdr-app/mods/herdr-stockpulse/main.js`: 통과
+- `herdr-app/mods/herdr-stockpulse/core.js`: 통과
+- 같은 함수들의 동작 비교(옛 인라인 로직과 새 `core.js` 함수): 입력 14개 모두 같은 결과 (별도 node 스크립트, 저장소 밖).
+
+## 4. 짧은 실행 확인
+
+실행: `python -X utf8 src/extend/stockpulse.py --help`
+
+- 결과: 통과 (exit 0, usage 출력). `src/core` 경로 설정과 `quotes`, `i18n` import 가 진입점에서 정상 동작한다.
+- 참고: 시세 조회(`quote`)는 네트워크를 쓰므로 실행하지 않았다.
+
+---
+
+# 키 동작 점검: herdr-stockpulse (2026-12-10)
+
+방법: 대화형 콘솔이 없으므로 키 핸들러 `src/extend/panel.py` 의 `Screen.key` 에 키 문자열을 순서대로 넣고 종료 신호(`panel.STOP`)와 상태(`help_open`, `quit_asked`)를 확인했다. 점검 스크립트는 저장소 밖(scratchpad `key_sp.py`)에 두었다. 실행: `python key_sp.py`.
+참고: `herdr_api` 와 `dock_layout` 은 herdr 호출에만 쓰이고 키 처리에는 쓰이지 않아서 스크립트에서 빈 모듈로 대체했다 (아래 "진입 실패" 항목 참고).
+
+## 결과 요약 (TUI, 12개 검사 전부 통과)
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| (1) Ctrl+Q 를 누르면 확인이 뜨고 y 면 종료 | 통과 | `panel.py:194-195` 에서 질문 상태, `:204` 에서 `panel.quit.confirm` 문구 표시, `:187-191` 에서 y 일 때만 `STOP.set()` |
+| (1) 다른 키면 취소 | 통과 | `:187-189` 에서 y 가 아니면 질문만 끄고 종료하지 않음. Ctrl+H, Esc, Ctrl+C 를 넣어도 종료 없음 |
+| (2) Ctrl+H 로 도움말이 열림 | 통과 | `:192-193` (`\x08`) |
+| (2) Ctrl+H 로는 닫히지 않음 | 통과 | 도움말 중 `:185-186` 에서 Ctrl+H 를 무시 |
+| (3) Esc 는 도움말이나 질문만 닫음 | 통과 | `:182-184` 에서 Esc 는 `help_open` 과 `quit_asked` 만 끄고 `STOP` 은 건드리지 않음. Esc 혼자서는 상태가 바뀌지 않음 |
+| (3) Ctrl+C, Ctrl+D 는 종료 안 함 | 통과 | 해당 분기 없음. 패널은 POSIX 에서 ISIG 를 끄고 (`:225`), Windows 에서 `\x03` 은 무시됨 |
+| (4) GUI ✕ 와 Ctrl+Q 가 같은 확인 창 | 해당 없음 | stockpulse 에는 Rust GUI 가 없음 |
+
+## herdr-app mod (`herdr-app/mods/herdr-stockpulse/main.js`) 코드 확인
+
+- `:95` Esc: 도움말을 닫고 다시 그림. 그 밖의 키 처리는 없음.
+- `:96` 도움말이 열려 있으면 다른 키는 무시.
+- `:97` Ctrl+H: 도움말 열기 (Ctrl+H 로는 닫히지 않음).
+- `:98` Ctrl+Q: `askClose()` (`:11`), 확인 창(`confirm` 모듈, "Enter closes it. Esc keeps it open.") 을 띄움.
+- 미검증: 실제 키 입력과 확인 창 표시. 창 ✕ 버튼은 herdr-app 호스트가 그리는 것이라 mod 가 가로챌 수 없다 (`gpui-kit.d.ts` 에 닫기 요청 훅이 없음). 따라서 "✕ 와 Ctrl+Q 가 같은 창" 은 이 mod 에서 확인할 수 없다.
+
+## 주의 (실패는 아님)
+
+- `panel.py:192` 는 Ctrl+H 를 `\x08` 으로만 판별한다. Windows 콘솔에서는 Backspace 도 `\x08` 이므로 Backspace 를 눌러도 도움말이 열린다. herdr-talk 는 Ctrl 이 눌렸을 때만 도움말로 처리하므로 두 저장소가 다르다. 패널에는 글을 입력하는 칸이 없어서 실제 영향은 작다.
+
+## 진입 실패 (키 처리 이전 단계, 실패)
+
+- 실행: `python src/extend/panel.py` 와 키 점검 스크립트의 `import panel` 이 `ModuleNotFoundError: No module named 'herdr_api'` 로 실패한다 (`src/extend/grid_path.py` 는 링크된 herdr-dock-grid 의 `src/core`, `src/extend` 를 찾는다).
+- 원인: herdr-dock-grid 의 폴더가 `src/dockgrid_core/`, `src/dockgrid_extend/` 로 바뀌었다 (그 저장소의 `tools/check_copies.py`, `tests/` 도 같은 이름을 쓰는 상태). `grid_path.py` 가 아직 `core`, `extend` 를 가리키므로 `herdr_api`, `dock_layout` 을 찾지 못한다.
+- 위치: `src/extend/grid_path.py` (폴더 목록), `src/extend/stockpulse.py:16-17,25`, `src/extend/panel.py:14-15`.
+- 키 동작 자체는 빈 모듈 대체 후 위 표대로 확인했다. 실제 시세 대시보드 실행은 이 문제가 고쳐져야 한다.
+
+---
+
+# 문제 수정 기록: herdr-stockpulse intro 복사본 (2026-12-10)
+
+## 원인
+- `tools/sync_dock_intro.py` 의 `targets()` 가 모든 복사본을 `<저장소>/src/intro.py` 로 가정했다.
+- 실제로는 herdr-radio, herdr-timekit, herdr-simple-git 의 복사본이 `src/extend/intro.py` 로 옮겨져 있고, herdr-ai-feedbag 만 `src/intro.py` 에 있다.
+- 복사본 내용은 기준 파일(`src/extend/intro.py`)과 바이트 단위로 같다. 어긋난 것은 경로뿐이었다. 그래서 `--check` 가 "없음" 을 "다름" 으로 보고 실패했다.
+
+## 고친 방법
+- 저장소마다 복사본 경로를 적는 `COPIES` 표를 두고, `targets()` 가 그 표를 쓰게 했다 (`tools/sync_dock_intro.py`).
+- 테스트의 "있는 복사본만 본다" 조건을 저장소 루트 기준으로 바꿨다 (`tests/test_intro_sync.py`). 예전 조건은 복사본 경로의 부모 두 단계를 봐서 `src/extend/` 구조에서 어긋났다.
+- 다른 저장소의 파일은 수정하지 않았다. 동기화(`sync`)는 실행하지 않았고 `--check` 만 실행했다.
+
+## 재테스트
+- `python tools/sync_dock_intro.py --check` → 종료 코드 0 (복사본 4개 모두 같음)
+- `python -m unittest tests.test_intro_sync -v` → 2개 통과 (`test_copies_match_canonical_when_present` 포함)
+
+## 아직 남은 실패 (이번 수정 범위 밖)
+- `python -m unittest discover -s tests`: Ran 10 tests, errors=5. 원인은 `src/extend/grid_path.py` 가 herdr-dock-grid 의 `src` 만 `sys.path` 에 넣어서 `herdr_api` 를 찾지 못하는 것이다 (herdr-dock-grid 의 패키지 폴더 이름 수정 작업이 끝난 뒤 확인하기로 했다). 같은 수정을 herdr-talk 에 적용한 방식(herdr-talk 의 docs/test.log, "문제 수정 기록: herdr-talk grid_path")을 적용하면 된다. 이번에는 그 파일을 고치지 않았다.
+
+
+---
+
+# 미완료 항목 처리: herdr-stockpulse grid_path (2026-12-10)
+
+## 고친 파일
+- `src/extend/grid_path.py`: 마지막 `sys.path` 줄을 herdr-dock-grid 의 현재 패키지 폴더 이름에 맞췄다. 기존에는 `core`, `extend` 를 찾아서 `herdr_api`, `dock_layout` 을 못 찾았다. 지금은 `src`, `src/dockgrid_core`, `src/dockgrid_extend` 를 존재할 때만 넣는다. herdr-talk 의 `python/src/grid_path.py` 와 같은 방식이다.
+
+## 재테스트
+- `python -m unittest discover -s tests` → Ran 71 tests, OK (이전: 10 실행, errors=5). 실패 0.
+- `python -X utf8 src/extend/stockpulse.py --help` → 종료 코드 0.
+- `herdr-app check herdr-app/mods/herdr-stockpulse` → check passed.
+- 참고: 이전에 "10 실행"으로 보인 것은 import 오류 5개 모듈의 테스트가 실행되지 않았기 때문이다. 이번에 모든 모듈이 import 되어 71개가 실행되었다.
+
+---
+
+# 전체 테스트: herdr-stockpulse (2026-12-10)
+
+| 항목 | 명령 | 결과 |
+|---|---|---|
+| Python 단위 테스트 | `timeout 120 python -X utf8 -m unittest discover -s tests` | 통과: Ran 71, OK |
+| herdr-app 모드 | `herdr-app check herdr-app/mods/herdr-stockpulse` | 통과 (check passed) |
+| JS 문법 | `node --check` 를 `main.js`, `core.js` 의 ESM 복사본에 대해 실행 | 통과 (두 파일 모두) |
+
+- 실패: 없음.
+- 경고 (실패 아님): herdr-app check 가 `python` 을 실제로 실행한다는 경고와 리로드 중 끝나지 않은 스크립트 작업 1개 경고.
+- 참고: `node --check` 는 ESM 문법이라 임시 `.mjs` 복사본(저장소 밖)으로 실행했다.
+
+---
+
+# intro 복사본 위치 갱신: herdr-stockpulse tools/sync_dock_intro.py (2026-12-10)
+
+## 고친 내용
+- `tools/sync_dock_intro.py` 의 `COPIES` 에서 `"herdr-ai-feedbag": "src/intro.py"` → `"src/extend/intro.py"`.
+- 나머지 `COPIES` 항목은 현재 파일 위치와 맞았다 (herdr-radio, herdr-timekit, herdr-simple-git 은 이미 `src/extend/intro.py`). 바꾸지 않았다.
+- 다른 저장소의 파일은 고치지 않았다.
+
+## 확인
+- `python tools/sync_dock_intro.py --check` → 종료 코드 0 (4개 복사본 모두 기준 파일과 같음). herdr-ai-feedbag 의 `src/extend/intro.py` 는 기준과 줄 끝(CRLF/LF)을 빼고 같다.
+- 실제 `sync` 는 실행하지 않았다. 다른 저장소 4곳의 파일을 덮어쓰기 때문이다. 대신 `sync()` 를 임시 폴더(`ROOT` 를 바꾼 복사본 트리, 저장소 밖)에서 실행했다:
+  - 결과: 복사본 4개가 모두 `src/extend/intro.py` 에 생겼다 (rc 0).
+  - 옛 위치 `src/intro.py` 는 만들어지지 않았다.
+  - 임시 트리에서 `check()` → 0.
+
+## 테스트
+- `timeout 120 python -X utf8 -m unittest discover -s tests` → 결과는 아래 줄 참고 (수행 시점 기록)
+- Ran 71 tests in 0.063s
+- OK
+
+---
+
+# 문서 업데이트: herdr-stockpulse (2026-12-10)
+
+## 고친 파일 (이번 작업; 줄 수는 `git diff --numstat` 추가/삭제, 같은 파일의 앞선 수정 포함)
+| 파일 | 추가/삭제 | 내용 |
+|---|---|---|
+| `docs/architecture.md` | 11/10 | 공용 모듈 경로를 `herdr-dock-grid/src/dockgrid_extend/herdr_api.py` 로 |
+| `docs/usage.md` | 1/1 | 실행 명령 `src/stockpulse.py` → `src/extend/stockpulse.py` |
+| `docs/usage.ko.md` | 2/1 | 같은 실행 명령. Ctrl+H/Esc 설명을 영문과 맞추어 한 줄 추가 |
+| `docs/improvements.md` | 4/4 | 열린 "개선 항목" 2개만: `herdr_cli()` 근거 줄 번호와 `src/extend/stockpulse.py` 경로, 공용 모듈 참조 정정, `tools/sync_dock_intro.py:17`(`COPIES`), `tests/test_intro_sync.py:28-33`, `src/extend/intro.py`. 완료된 항목(→ 완료)은 건드리지 않음 |
+| `docs/todo.md` | 1/1 | 열린 항목 `src/quotes.py` → `src/extend/quotes.py` |
+
+- 확인: `herdr_cli()` 는 아직 시간 제한이 없다 (`src/extend/stockpulse.py:98-106`). 공용 `dockgrid_extend/herdr_api.py` 의 `cli()` 에는 제한 시간이 있다 (`:64`). 이 차이를 문서에 적었다.
+- 키: 종료 Ctrl+Q(y 확인), 도움말 Ctrl+H, 도움말 닫기 Esc. 옛 표기(`q` 종료, Esc 로 창 닫기, Ctrl+H 로 닫기)는 없음. 한국어 `usage.ko.md` 에 Ctrl+H/Esc 설명을 추가했다.
+- 창 ✕: 이 mod 의 창 ✕ 버튼은 herdr-app 호스트가 그리므로 mod 에서 같은 확인 창을 연결할 수 없다. 문서에는 ✕ 를 언급하지 않았다 (`herdr-app` 의 한계, 판단 필요).
+- 버전: 문서에 버전 문자열이 없다. `herdr-plugin.toml` 은 0.6.2 이고, 문서와 맞출 것이 없다. 역사 기록(완료 항목)은 그대로 둠.
+
+## 링크 확인
+- README*.md 와 docs/*.md 의 마크다운 링크 21개 검사: 깨진 링크 0 (파일 존재 기준).
+
+---
+
+# 운영체제별 안내: herdr-stockpulse (2026-12-10)
+
+## 고친 파일 (줄 수는 `git diff --numstat` 추가/삭제, 이 작업 전 수정이 섞여 있을 수 있음)
+| 파일 | 추가/삭제 | 내용 |
+|---|---|---|
+| `README.md` | 3/1 | 요구 사항에 Python 명령 안내 추가. 개발 테스트 명령을 Windows `python`, Linux·macOS `python3` 로 나눔 |
+| `README.ko.md` | 3/1 | 같은 내용 (한국어) |
+| `docs/usage.md` | 4/1 | 임의 종목 조회 명령을 Windows / Linux·macOS 로 나눔. 키 항목에 OS별 설명 추가 (Windows 의 Backspace·Ctrl+H, Linux·macOS 의 흐름 제어 문제 가능성, 미검증 표기) |
+| `docs/usage.ko.md` | 5/1 | 같은 내용 (한국어) |
+
+## 확인 내용
+- 명령은 `herdr-plugin.toml` 과 같다: Windows `python`, Linux·macOS `python3`, `-X utf8`. action 은 이미 `dashboard` (Linux·macOS) 와 `dashboard-windows` (Windows) 로 나뉘어 있었고, 문서도 그렇게 적혀 있었다.
+- 키 (코드 확인, `src/extend/panel.py`):
+  - Windows 는 `msvcrt` 로 읽는다. Backspace 가 `\x08` 이라 Ctrl+H 와 같은 코드다. 이 패널은 Ctrl 을 보지 않으므로 Backspace 로도 도움말이 열린다.
+  - Linux·macOS 는 `termios` 로 `ICANON`, `ECHO`, `ISIG` 만 끈다. `IXON`(흐름 제어)은 끄지 않는다. 그래서 Ctrl+Q(XON) 를 터미널 드라이버가 먼저 가져갈 수 있다. 이것은 코드로 본 추정이며 실행해서 확인하지 않았다 (**미검증**). talk 의 TUI 는 `tty.setraw` 를 써서 이 문제가 없다.
+  - Cmd(macOS) 키는 처리하지 않는다.
+- 미검증: macOS 와 Linux 에서의 키 동작 전부 (문서에 "미검증"으로 적음). Linux·macOS 의 Ctrl+Q 흐름 제어 문제는 실제 확인이 필요하다.
+
+## 링크 확인
+- 이번에 링크를 추가하지 않았다. 이전 검사(21개, 깨진 링크 0) 이후 링크 변경 없음.
+
+---
+
+# 인트로 복사 방식 제거: herdr-stockpulse (2026-12-10)
+
+## 삭제한 파일
+- `tools/sync_dock_intro.py` (기준 파일에서 다른 플러그인으로 복사하는 도구)
+- `tests/test_intro_sync.py` (복사본 일치 확인 테스트 2개)
+- `tools/` 폴더는 비었다.
+
+## 문서 수정
+- `docs/improvements.md` 14~16행: "공용 소개 칸 파일 동기화를 도구로 확인할 수 있음" 항목을 "소개 칸 파일(`intro.py`)은 플러그인마다 따로 가진다" 로 바꿨다. 각 플러그인이 자기 `src/extend/intro.py` 를 가지며, 복사 도구와 테스트는 삭제했다고 적었다.
+- README.md, README.ko.md, docs/architecture.md, docs/usage(.ko).md 에는 인트로 복사 설명이 없었다 (소개 pane 설명만 있음, 그대로 둠).
+- `docs/test.log` 의 과거 기록(sync 실행 결과 등)은 역사이므로 그대로 둠.
+- 다른 플러그인(herdr-ai-feedbag, herdr-radio, herdr-simple-git, herdr-timekit)의 `intro.py` 는 건드리지 않음.
+
+## 확인
+- `timeout 120 python -X utf8 -m unittest discover -s tests` → Ran 69 tests, OK (이전 71개에서 삭제한 테스트 2개를 뺀 수).
+- `herdr-app check herdr-app/mods/herdr-stockpulse` → check passed.
+- 깨진 참조 grep (`sync_dock_intro`, `test_intro_sync`, `COPIES`, `src/intro.py`, `tools/`): 남은 것은 `docs/improvements.md` 의 삭제 설명 한 줄과 과거 기록뿐이다. 코드에서 참조하던 곳은 없다.
+- `src/extend/stockpulse.py:95` 의 `INTRO_SCRIPT = os.path.join(SRC_DIR, "intro.py")` 는 `SRC_DIR` (= `src/extend`) 기준이므로 `src/extend/intro.py` 를 가리킨다. 파일이 존재함을 확인했다.
+- 모든 Python 소스와 테스트 파일이 구문 분석을 통과했다.
+- 캐시 `.pytest_cache` 에는 삭제된 테스트 이름이 남아 있다. 생성물이므로 그대로 둠.
+
+---
+
+# 공용 인트로: herdr-stockpulse 가 herdr-dock-grid 의 intro 를 쓰게 함 (2026-12-10)
+
+## 바꾼 파일
+- 삭제: `src/extend/intro.py` (이 저장소의 인트로 복사본). `tools/sync_dock_intro.py` 와 `tests/test_intro_sync.py` 는 앞선 작업에서 이미 삭제했다.
+- 수정: `src/extend/stockpulse.py` 95~96행. `INTRO_SCRIPT = os.path.join(grid_path.grid_src, "dockgrid_extend", "intro.py")`. `grid_path` 가 찾은 링크된 herdr-dock-grid 의 `src` 를 기준으로 한다.
+- 수정: `docs/improvements.md` 14~16행. 소개 칸 파일은 dock-grid 의 공용 파일 하나를 쓴다고 적었다.
+- herdr-dock-grid 쪽: `src/dockgrid_extend/intro.py` 를 새로 만들었다 (stockpulse 의 원래 `intro.py` 와 바이트 단위로 같다). 이 파일은 dock-grid 저장소에서 아직 커밋되지 않았다.
+- 다른 플러그인(herdr-ai-feedbag, herdr-radio, herdr-simple-git, herdr-timekit)의 `intro.py` 는 건드리지 않았다. 이 저장소의 요청 범위 밖이다.
+
+## 확인
+- `INTRO_SCRIPT` 경로: `C:\work\app\herdr-dock-grid\src\dockgrid_extend\intro.py`, 파일 존재 확인.
+- `python -X utf8 <그 경로>` → 종료 코드 0, 소개 상자 출력 (표준 라이브러리만 씀).
+- `timeout 120 python -X utf8 -m unittest discover -s tests` → Ran 69 tests, OK.
+- `herdr-app check herdr-app/mods/herdr-stockpulse` → check passed.
+- grep: `src/extend/intro.py`, `sync_dock_intro`, `test_intro_sync`, `COPIES` 에 대한 참조가 코드에 없다. 남은 것은 `stockpulse.py` 의 `INTRO_SCRIPT` 와 `docs/improvements.md` 의 설명 한 줄뿐이다.
+- `.pytest_cache` 에는 삭제된 테스트 이름이 남아 있다 (생성물, 그대로 둠).
+
+---
+
+# 재테스트 회차 (인트로 위치 정리 후): herdr-stockpulse (2026-12-10)
+
+| 항목 | 명령 | 결과 |
+|---|---|---|
+| Python 단위 테스트 | `timeout 120 python -X utf8 -m unittest discover -s tests` | 통과: Ran 69, OK |
+| herdr-app 모드 | `herdr-app check herdr-app/mods/herdr-stockpulse` | 통과 (check passed) |
+| 인트로 (플러그인 자체 경로) | `timeout 10 python -X utf8 src/extend/intro.py` | exit 0 — 파일이 있고 소개 상자를 출력함 (통과) |
+정정 (2026-12-10): 원래 여기에 있던 "공용 인트로(dock-grid src/dockgrid_extend/intro.py) 실행 실패" 항목은 취소되었다. 인트로는 공용 파일이 아니라 각 플러그인이 자기 `src/extend/intro.py` 를 쓰므로, 위의 플러그인 자체 경로 실행이 맞는 확인이다.
+
+## 정정 (2026-12-10)
+- 앞의 실패 원인 1~3 (dock-grid 의 공용 `intro.py` 없음, `INTRO_SCRIPT` 경로 불일치, 자체 `intro.py` 가 다시 생김) 은 공용 인트로 기준의 기록이었다. 공용 인트로는 취소되었으므로 이 항목들은 실패가 아니다.
+- 현재 기준: 각 플러그인이 자기 `src/extend/intro.py` 를 쓴다. `INTRO_SCRIPT` 는 `SRC_DIR` 기준이다 (`src/extend/stockpulse.py`).
+
+---
+
+# 회차 (정정 후): herdr-stockpulse (2026-12-10)
+
+| 항목 | 명령 | 결과 |
+|---|---|---|
+| 단위 테스트 | `timeout 120 python -X utf8 -m unittest discover -s tests` | 통과: Ran 69, OK |
+| herdr-app 모드 | `herdr-app check herdr-app/mods/herdr-stockpulse` | 통과 (check passed) |
+| 인트로 (자체 파일) | `timeout 10 python -X utf8 src/extend/intro.py` | 통과: exit 0, 소개 상자 출력 |
+
+- 실패: 없음.
+- 참고: 공용 인트로는 취소되었다. 인트로는 각 플러그인이 자기 `src/extend/intro.py` 를 쓴다.
+
+---
+
+# mod 구조 맞춤: herdr-stockpulse (2026-12-11)
+
+기준: herdr-ai-feedbag 의 `mods/herdr-ai-feedbag/`.
+
+## 옮긴 목록 (`git mv`)
+- `herdr-app/mods/herdr-stockpulse/` → `mods/herdr-stockpulse/`. 옮긴 파일: `main.js`, `core.js`, `gpui-kit.d.ts`, `jsconfig.json`, `mod.json`, `icon.svg`. 빈 `herdr-app/` 폴더는 지웠다.
+- 새로 만든 파일: `mods/herdr-stockpulse/RECIPE.md` (ai-feedbag 양식: 설명, 보이는 것, 동작, 구성, 설치와 확인), `mods/herdr-stockpulse/preview.png` (1600x1000, cover: 좌측 캡처 패널, 우측 제목과 태그. 캡처는 herdr-app 의 mod 창을 `herdr-app shot` 으로 찍은 것을 잘라 씀).
+
+## 바꾼 설정
+- `mods/herdr-stockpulse/mod.json`: `overlay` 를 `{ "kind": "window", "key": "herdr-stockpulse", "width": 420, "height": 360 }` 로. 이전에는 `kind: "popup"` 이었다. **동작 변화**: 팝업(포인터 위치)에서 떠 있는 창(드래그 가능, 위치 기억)으로 바뀐다.
+- `.gitignore`: `herdr-app/mods/*/…` 패턴을 `mods/*/…` 로 (`jsconfig.json`, `gpui-kit.d.ts`).
+- herdr-app 이 mod 를 찾는 링크 `~/.config/herdr-app/mods/herdr-stockpulse` 를 옛 경로(`herdr-app/mods/...`, 끊어짐) 에서 `mods/herdr-stockpulse` 로 바꿨다 (사용자 설정, 저장소 밖; ai-feedbag 과 같은 방식).
+
+## 참조 확인
+- `main.js` 의 `svg("mods/herdr-stockpulse/icon.svg")`: herdr-app 의 mod 루트 기준 경로라서 바꾸지 않았다 (폴더 이름 그대로).
+- `main.js` 의 `ROOT` (`C:/work/app/herdr-stockpulse`): 저장소 루트라서 그대로.
+- grep `herdr-app/mods`, `herdr-app/`: 남은 것 없음 (`docs/test.log` 의 과거 기록 제외).
+
+## 테스트 결과
+| 항목 | 명령 | 결과 |
+|---|---|---|
+| mod 검사 | `herdr-app check mods/herdr-stockpulse` | 통과 (check passed) |
+| 단위 테스트 | `timeout 120 python -X utf8 -m unittest discover -s tests` | 통과: Ran 69, OK |
+| 참조 grep | `grep -rn "herdr-app/mods\|herdr-app/"` | 남은 참조 없음 |
+
+- 실패: 없음.
+- 확인하지 않은 것: `herdr-app` 창 안에서 새 `window` 형식으로 열리는 동작의 시각 확인 (창은 캡처로 한 번 떴음, 열린 뒤 닫음).
+
+---
+
+# 창 닫기 ✕ 추가: herdr-stockpulse GUI 창 (2026-12-11)
+
+- `mods/herdr-stockpulse/main.js`: 제목줄 오른쪽에 ✕ 버튼을 추가했다 (`id: herdr-stockpulse-close`, 24x24, 글자 14px, `askClose()` 호출). 모양과 크기는 herdr-tetris 의 ✕ 와 같다. refresh 버튼 옆에 둔다.
+- 본문의 종목 삭제 ✕ (chip, `herdr-stockpulse-del-*`) 는 그대로 둔다. id 와 위치가 달라서 헷갈리지 않는다.
+- 확인: `herdr-app check mods/herdr-stockpulse` → check passed. 단위 테스트 `timeout 120 python -X utf8 -m unittest discover -s tests` → Ran 69, OK.
+
+---
+
+# herdr-talk mod 창 설정: kind window (2026-12-11)
+
+- `herdr-app/mods/herdr-talk/mod.json`: `overlay` 를 `{ "kind": "window", "key": "herdr-talk", "width": 360, "height": 210 }` 로 바꿨다 (이전: `kind: popup`, 포인터 위치).
+- 확인: `herdr-app check herdr-app/mods/herdr-talk` → check passed. 단위 테스트 `cd python && timeout 120 python -X utf8 -m unittest discover -s tests` → Ran 310, OK.
+- mod.open 확인 (`herdr-app do mod.open --name herdr-talk`, 8초 뒤 `herdr-app status`, `herdr-app shot`):
+  - 결과: 채팅 창 `herdr-talk · drag to move` 가 떴다 (스크린샷 확인). 내용은 첫 실행 화면이다.
+  - mod 카드 자체는 뜨지 않는다. `main.js` 의 `init()` 이 `openChat()` 을 부르고, 채팅 창을 연 뒤 `closeOverlay(props().overlay)` 로 카드를 닫도록 되어 있다 (`main.js:40`, `:57-61`). 그래서 `status` 의 overlay 목록에는 카드가 없다.
+  - 원인 정리: "창이 안 뜬다" 는 카드가 아니라 채팅 창의 문제가 아니었다. 채팅 창은 떠 있다. 포커스를 잃어도 닫히는 동작은 이번에 확인하지 않았다 (미검증).
+  - `herdr-app status` 의 errors 는 비어 있었다.
+- 남긴 것: 확인용으로 연 채팅 터미널 `t45` 와 채팅 창이 떠 있다. 필요 없으면 `hc kill` 로 정리한다 (이번 회차에서는 정리하지 않음).

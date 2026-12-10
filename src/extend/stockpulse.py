@@ -13,6 +13,7 @@ import time
 from contextlib import contextmanager
 from typing import Any, Optional
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "core"))  # core/ holds quote.py
 import grid_path  # noqa: F401  (herdr-dock-grid on sys.path, before herdr_api)
 import herdr_api
 from quotes import QuoteError, fetch_quote

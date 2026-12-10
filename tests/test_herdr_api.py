@@ -3,7 +3,8 @@ import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "extend"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "core"))
 
 import grid_path  # noqa: F401  (herdr-dock-grid on sys.path, before herdr_api)
 import herdr_api

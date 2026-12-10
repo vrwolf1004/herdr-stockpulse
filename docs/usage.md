@@ -54,6 +54,8 @@ in its footer. Prices refresh automatically every 60 seconds. A quote that does 
 Press `Ctrl+Q`, then `y`, to stop the dashboard and return to the shell prompt; the pane
 itself stays open. `Ctrl+H` shows the keys and `Esc` closes that help.
 
+Keys by OS: on Windows, Backspace sends the same code as Ctrl+H, so Backspace also opens the help box (code check). On Linux and macOS the panel switches the terminal to cbreak mode without turning off flow control (IXON), so Ctrl+Q may be taken by the terminal before the app sees it (code check). Not verified on macOS or Linux: their key behaviour is read from the code only.
+
 - The shared `herdr-dock` workspace is kept at the bottom of the workspace
   list, where dock-style plugins such as `herdr-ai-feedbag` appear in the
   Agents sidebar.
@@ -138,7 +140,8 @@ herdr server reload-config
 For an ad-hoc symbol without configuration:
 
 ```sh
-python -X utf8 src/stockpulse.py quote AAPL 005930.KS
+python -X utf8 src/extend/stockpulse.py quote AAPL 005930.KS    # Windows
+python3 -X utf8 src/extend/stockpulse.py quote AAPL 005930.KS   # Linux, macOS
 ```
 
 ## Optional iTick fallback

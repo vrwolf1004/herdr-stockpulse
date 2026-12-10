@@ -53,6 +53,9 @@ workspace를 나누거나 별도 창을 여는 동작이 아닙니다. 사용 �
 안에 그려지며, 일일 등락의 `▲`/`▼`는 색으로 표시하고 하단에는 시세 시각과 제공자를
 보여 줍니다. 시세는 60초마다 자동으로 갱신됩니다. 45초 안에 받지 못한 종목은 직전 값에 `지연`을 붙여 보이고, 직전 값이 없으면 `시세 대기 중`을 보입니다. `Ctrl+C`를 누르면 대시보드가
 끝나고 pane은 셸 프롬프트로 돌아갑니다. pane 자체는 그대로 열려 있습니다.
+`Ctrl+H`는 키 안내를 보여 주고, `Esc`는 그 안내만 닫습니다.
+
+OS별 키: Windows에서는 Backspace가 Ctrl+H와 같은 코드라서 Backspace로도 도움말이 열립니다 (코드 확인). Linux와 macOS에서는 패널이 흐름 제어(IXON)를 끄지 않고 cbreak 모드로 읽어서, 터미널이 Ctrl+Q를 먼저 가져갈 수 있습니다 (코드 확인). macOS와 Linux 에서의 키 동작은 미검증입니다 (코드만 읽음).
 
 - 공유 `herdr-dock` workspace는 workspace 목록 맨 아래에 유지됩니다. Agents
   사이드바에서 `herdr-ai-feedbag` 같은 도크형 플러그인이 나타나는 위치입니다.
@@ -134,7 +137,8 @@ herdr server reload-config
 설정 파일 없이 임시로 종목 하나를 조회하려면:
 
 ```sh
-python -X utf8 src/stockpulse.py quote AAPL 005930.KS
+python -X utf8 src/extend/stockpulse.py quote AAPL 005930.KS    # Windows
+python3 -X utf8 src/extend/stockpulse.py quote AAPL 005930.KS   # Linux, macOS
 ```
 
 ## iTick 선택형 대체 제공자

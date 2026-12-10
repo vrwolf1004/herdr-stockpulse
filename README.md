@@ -67,6 +67,7 @@ On Windows, append `-windows` to each action ID. See the [usage guide](docs/usag
 ## Requirements
 
 - Windows, Linux, or macOS
+- Python 3: the command is `python` on Windows and `python3` on Linux and macOS (the same as `herdr-plugin.toml`).
 - herdr 0.9.0 or later
 - Python 3.8 or later; standard library only
 
@@ -79,7 +80,8 @@ On Windows, append `-windows` to each action ID. See the [usage guide](docs/usag
 ## Development
 
 ```sh
-python -m unittest discover -s tests
+python -m unittest discover -s tests    # Windows
+python3 -m unittest discover -s tests   # Linux, macOS
 ```
 
 ## Support the project
