@@ -40,6 +40,7 @@
 
 - [x] **도크를 맨 아래에 유지하지 않음** (`src/panel.py` `keep_at_bottom`)
   - 처리: 패널이 갱신할 때마다 도크 workspace를 목록 맨 아래로 옮긴다. radio·timekit·simple-git과 같은 규칙이다. `KeepAtBottomTest`로 확인했다.
+  - 추가 처리: `open` 실행(`_open_dashboard`)에서도 소개 칸을 만든 뒤 도크를 맨 아래로 옮긴다. `keep_at_bottom`을 `panel.py`에서 `stockpulse.py`로 옮겨 import 순환을 피했다. `OpenDashboardKeepsDockAtBottomTest`로 확인했다.
   - 확인 필요: 실제 herdr에서 다른 workspace가 뒤에 있을 때 맨 아래로 돌아오는지는 아직 실행으로 보지 않았다.
 
 ## 낮음
@@ -63,3 +64,4 @@
 - [ ] **첫 실행 직후 에이전트가 안 보이는 현상**: 이번 확인에서 새 pane 을 열었을 때 에이전트 등록이 한동안 보이지 않았다. 패널 등록 시점과 pane 준비 순서를 확인한다.
 - [ ] **블록을 빼는 명령이 없음**: pane 을 닫는 방법뿐이다. `close` 같은 액션을 추가할지 검토한다.
 - [ ] **소개 칸이 두 번 생길 수 있음 (확인 필요)**: 두 플러그인이 같은 순간에 3번째 블록을 등록하면 소개 칸을 둘 다 만들 수 있다. 확인 방법을 정한다.
+  - 상태 (2026-12-11): 코드 확인 결과 `ensure_intro`는 같은 dock 에 소개 칸(INTRO_LABEL)이 이미 있으면 건너뛰지만, 두 프로세스가 동시에 검사하면 둘 다 통과할 수 있다. 아직 실행으로 재현하지 않았다. 확인 방법은 두 `open` 을 동시에 실행하고 `pane list` 에서 소개 라벨 수를 세는 것이다.

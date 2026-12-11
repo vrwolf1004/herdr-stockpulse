@@ -27,5 +27,10 @@
   "quote.pending": "시세 대기 중",
   "quote.blocked": "시세 제공처가 요청을 막았습니다 (요청 제한 또는 접근 거부)",
   "quote.bad_format": "시세 제공처 응답 형식이 예상과 다릅니다",
-  "quote.hint_itick": "iTick 토큰을 설정하면 대체 조회를 쓸 수 있습니다"
+  "quote.hint_itick": "iTick 토큰을 설정하면 대체 조회를 쓸 수 있습니다",
+  "intro.title": "🐺  herdr 플러그인  🌕",
+  "intro.item.timekit": "시간, 세계 시계, 카운터, 타이머",
+  "intro.item.radio": "사이드바의 인터넷 라디오 (mpv 필요)",
+  "intro.item.talk": "다른 PC 의 사람과 채팅, 서버 필요 없음",
+  "intro.footer": "\"vrwolf1004\" 를 검색하면 herdr 플러그인을 더 볼 수 있습니다."
 }

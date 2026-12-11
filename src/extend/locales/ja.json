@@ -27,5 +27,10 @@
   "quote.pending": "相場を待機中",
   "quote.blocked": "データ提供元がアクセスを制限しました (リクエスト制限またはアクセス拒否)",
   "quote.bad_format": "データ提供元の応答形式が想定と違います",
-  "quote.hint_itick": "iTick トークンを設定すると代替の取得を使えます"
+  "quote.hint_itick": "iTick トークンを設定すると代替の取得を使えます",
+  "intro.title": "🐺  herdr プラグイン  🌕",
+  "intro.item.timekit": "時刻・世界時計・カウンター・タイマー",
+  "intro.item.radio": "サイドバーのインターネットラジオ（mpv が必要）",
+  "intro.item.talk": "他の PC の人とチャット、サーバー不要",
+  "intro.footer": "\"vrwolf1004\" で検索すると、他の herdr プラグインも見られます。"
 }

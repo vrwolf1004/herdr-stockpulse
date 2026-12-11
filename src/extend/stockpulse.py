@@ -188,6 +188,19 @@ def open_dashboard() -> int:
         return _open_dashboard()
 
 
+def keep_at_bottom():
+    """도크 workspace 를 목록 맨 아래로 옮긴다. 다른 블록이 없어도 도크가 위로 밀리지 않게 한다 (radio·timekit 과 같은 규칙)."""
+    try:
+        workspaces = herdr_api.request("workspace.list", {}).get("workspaces", [])
+    except (herdr_api.HerdrError, ValueError):
+        return
+    ids = [w["workspace_id"] for w in workspaces]
+    dock = next((w["workspace_id"] for w in workspaces if w.get("label") == DOCK_LABEL), None)
+    if dock is None or not ids or ids[-1] == dock:
+        return
+    herdr_api.try_request("workspace.move", {"workspace_id": dock, "insert_index": len(ids)})
+
+
 def _open_dashboard() -> int:
     agents = herdr_cli("agent", "list").get("agents", [])
     if any(agent.get("agent") == AGENT_ID for agent in agents):
@@ -198,6 +211,7 @@ def _open_dashboard() -> int:
         workspace_id, pane_id = layout.ensure_dock_pane(STOCKPULSE_KEY, SRC_DIR)
         herdr_cli("pane", "run", pane_id, sys.executable, "-X", "utf8", os.path.abspath(__file__), "dock-host", "--pane", pane_id)
         ensure_intro(workspace_id, pane_id)
+        keep_at_bottom()
     except (RuntimeError, ValueError, KeyError, herdr_api.HerdrError) as error:
         print(f"StockPulse: {error}", file=sys.stderr)
         return 1

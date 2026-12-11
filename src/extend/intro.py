@@ -4,13 +4,13 @@ import re
 import sys
 import unicodedata
 
-TITLE = "🐺  herdr plugins  🌕"
+import i18n  # extend 폴더가 스크립트 경로라 바로 import 된다
+
 ITEMS = [
-    ("herdr-timekit", "Time, world clocks, counter and timer"),
-    ("herdr-radio", "Internet radio in the sidebar (mpv required)"),
-    ("herdr-talk", "Chat with people on other PCs, no server needed"),
+    ("herdr-timekit", "intro.item.timekit"),
+    ("herdr-radio", "intro.item.radio"),
+    ("herdr-talk", "intro.item.talk"),
 ]
-FOOTER = 'Search "vrwolf1004" for more herdr plugins.'
 MIN_INNER = 44
 MAX_INNER = 70
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
@@ -49,11 +49,11 @@ def box(title, sections):
 
 
 def main():
-    sections = [[style(name, "1;96"), "  " + style(desc, "90")] for name, desc in ITEMS]
-    sections.append([style(FOOTER, "90")])
+    sections = [[style(name, "1;96"), "  " + style(i18n.t(key), "90")] for name, key in ITEMS]
+    sections.append([style(i18n.t("intro.footer"), "90")])
     # 화면과 스크롤백을 지워 셸이 찍은 명령 줄이 보이지 않게 한다 (panel 의 clear_screen 과 같은 방식)
     sys.stdout.write("\x1b[H\x1b[2J\x1b[3J")
-    print(box(TITLE, sections))
+    print(box(i18n.t("intro.title"), sections))
 
 
 if __name__ == "__main__":
