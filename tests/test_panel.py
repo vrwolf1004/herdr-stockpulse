@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "extend"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "core"))
 
 import panel
+import stockpulse
 
 
 class ReportSidebarTests(unittest.TestCase):
@@ -124,12 +125,12 @@ class ScreenKeyTest(unittest.TestCase):
 class KeepAtBottomTest(unittest.TestCase):
     def run_with(self, workspaces):
         with mock.patch.object(panel.herdr_api, "request", return_value={"workspaces": workspaces}),                 mock.patch.object(panel.herdr_api, "try_request") as try_request:
-            panel.keep_at_bottom()
+            stockpulse.keep_at_bottom()
         return try_request
 
     def test_moves_dock_to_the_end_when_it_is_not_last(self):
         try_request = self.run_with([
-            {"workspace_id": "wM", "label": panel.DOCK_LABEL},
+            {"workspace_id": "wM", "label": stockpulse.DOCK_LABEL},
             {"workspace_id": "w4", "label": "app"},
         ])
         try_request.assert_called_once_with("workspace.move", {"workspace_id": "wM", "insert_index": 2})
@@ -137,7 +138,7 @@ class KeepAtBottomTest(unittest.TestCase):
     def test_does_nothing_when_dock_is_already_last(self):
         try_request = self.run_with([
             {"workspace_id": "w4", "label": "app"},
-            {"workspace_id": "wM", "label": panel.DOCK_LABEL},
+            {"workspace_id": "wM", "label": stockpulse.DOCK_LABEL},
         ])
         try_request.assert_not_called()
 

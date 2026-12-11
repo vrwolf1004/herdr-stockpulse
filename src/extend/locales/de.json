@@ -27,5 +27,10 @@
   "quote.pending": "Kurs wird geladen",
   "quote.blocked": "vom Datenanbieter blockiert (Ratenlimit oder Zugriff verweigert)",
   "quote.bad_format": "unerwartetes Datenformat vom Anbieter",
-  "quote.hint_itick": "iTick-Token setzen, um die Ersatzabfrage zu nutzen"
+  "quote.hint_itick": "iTick-Token setzen, um die Ersatzabfrage zu nutzen",
+  "intro.title": "🐺  herdr-Erweiterungen  🌕",
+  "intro.item.timekit": "Uhrzeit, Weltzeituhren, Zähler und Timer",
+  "intro.item.radio": "Internetradio in der Seitenleiste (mpv erforderlich)",
+  "intro.item.talk": "Chat mit Leuten auf anderen PCs, kein Server nötig",
+  "intro.footer": "Suche nach \"vrwolf1004\" für weitere herdr-Erweiterungen."
 }

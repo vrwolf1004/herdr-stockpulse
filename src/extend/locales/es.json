@@ -27,5 +27,10 @@
   "quote.pending": "esperando cotización",
   "quote.blocked": "bloqueado por el proveedor de datos (límite de peticiones o acceso denegado)",
   "quote.bad_format": "formato de datos inesperado del proveedor",
-  "quote.hint_itick": "configure un token de iTick para usar la consulta alternativa"
+  "quote.hint_itick": "configure un token de iTick para usar la consulta alternativa",
+  "intro.title": "🐺  complementos de herdr  🌕",
+  "intro.item.timekit": "Hora, relojes del mundo, contador y temporizador",
+  "intro.item.radio": "Radio por internet en la barra lateral (requiere mpv)",
+  "intro.item.talk": "Chatea con personas de otros PC, sin servidor",
+  "intro.footer": "Busca \"vrwolf1004\" para más complementos de herdr."
 }

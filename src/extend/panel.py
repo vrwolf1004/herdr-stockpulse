@@ -17,12 +17,11 @@ import herdr_api
 from quotes import QuoteError, fetch_quote
 from i18n import t
 from render import format_quote, sidebar_quote_tokens, trend_label
-from stockpulse import config_path, read_config, symbols_from
+from stockpulse import config_path, keep_at_bottom, read_config, symbols_from
 
 PLUGIN_ID = "herdr-stockpulse"
 SOURCE = f"plugin:{PLUGIN_ID}"
 AGENT_ID = "stockpulse"
-DOCK_LABEL = "herdr-dock"  # 공용 도크 workspace. 맨 아래에 있어야 사이드바 블록이 위로 밀리지 않는다
 TOKEN_TTL_MS = 90_000
 REFRESH_SECONDS = 60
 QUOTE_DEADLINE_SECONDS = 45  # 한 바퀴에서 종목 조회를 기다리는 최대 시간. REFRESH_SECONDS 보다 짧아야 한다. 넘긴 종목은 직전 값으로 보인다.
@@ -130,19 +129,6 @@ def render_once(explicit_config, last_quotes=None):
     config = read_config(config_path(explicit_config))
     symbols = symbols_from(config, [])
     return dashboard(symbols, str(config.get("itick_token", "")), last_quotes)
-
-
-def keep_at_bottom():
-    """도크 workspace 를 목록 맨 아래로 옮긴다. 다른 블록이 없어도 도크가 위로 밀리지 않게 한다 (radio·timekit 과 같은 규칙)."""
-    try:
-        workspaces = herdr_api.request("workspace.list", {}).get("workspaces", [])
-    except (herdr_api.HerdrError, ValueError):
-        return
-    ids = [w["workspace_id"] for w in workspaces]
-    dock = next((w["workspace_id"] for w in workspaces if w.get("label") == DOCK_LABEL), None)
-    if dock is None or not ids or ids[-1] == dock:
-        return
-    herdr_api.try_request("workspace.move", {"workspace_id": dock, "insert_index": len(ids)})
 
 
 def report_sidebar(pane_id, tokens):

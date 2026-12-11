@@ -110,3 +110,14 @@ class OpenLockTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OpenDashboardKeepsDockAtBottomTest(unittest.TestCase):
+    def test_open_moves_dock_to_bottom_after_intro(self):
+        calls = []
+        with mock.patch.object(stockpulse, "herdr_cli", return_value={"agents": []}), \
+             mock.patch.object(stockpulse.layout, "ensure_dock_pane", return_value=("wM", "p1")), \
+             mock.patch.object(stockpulse, "ensure_intro", side_effect=lambda *a: calls.append("intro")), \
+             mock.patch.object(stockpulse, "keep_at_bottom", side_effect=lambda: calls.append("bottom")):
+            self.assertEqual(stockpulse._open_dashboard(), 0)
+        self.assertEqual(calls, ["intro", "bottom"])

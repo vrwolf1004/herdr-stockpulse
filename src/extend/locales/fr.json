@@ -27,5 +27,10 @@
   "quote.pending": "en attente de cotation",
   "quote.blocked": "bloqué par le fournisseur de données (limite de requêtes ou accès refusé)",
   "quote.bad_format": "format de données inattendu du fournisseur",
-  "quote.hint_itick": "définissez un jeton iTick pour utiliser la consultation de secours"
+  "quote.hint_itick": "définissez un jeton iTick pour utiliser la consultation de secours",
+  "intro.title": "🐺  extensions herdr  🌕",
+  "intro.item.timekit": "Heure, horloges mondiales, compteur et minuteur",
+  "intro.item.radio": "Radio internet dans la barre latérale (mpv requis)",
+  "intro.item.talk": "Discuter avec d'autres PC, sans serveur",
+  "intro.footer": "Recherchez \"vrwolf1004\" pour d'autres extensions herdr."
 }

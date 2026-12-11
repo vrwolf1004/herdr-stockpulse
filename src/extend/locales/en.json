@@ -27,5 +27,10 @@
   "quote.pending": "waiting for quote",
   "quote.blocked": "blocked by the data provider (rate limit or access denied)",
   "quote.bad_format": "unexpected data format from the provider",
-  "quote.hint_itick": "set an iTick token to use the fallback lookup"
+  "quote.hint_itick": "set an iTick token to use the fallback lookup",
+  "intro.title": "🐺  herdr plugins  🌕",
+  "intro.item.timekit": "Time, world clocks, counter and timer",
+  "intro.item.radio": "Internet radio in the sidebar (mpv required)",
+  "intro.item.talk": "Chat with people on other PCs, no server needed",
+  "intro.footer": "Search \"vrwolf1004\" for more herdr plugins."
 }
